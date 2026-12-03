@@ -30,6 +30,7 @@ from album_builder.domain.smart_playlist import (
 )
 from album_builder.domain.track import Track
 from album_builder.i18n import tr
+from album_builder.persistence.atomic_io import backup_corrupt_file
 from album_builder.persistence.debounce import DebouncedWriter
 from album_builder.persistence.schema import SchemaTooNewError, UnreadableSchemaError
 from album_builder.persistence.smart_playlist_io import (
@@ -161,17 +162,6 @@ class SmartPlaylistStore(QObject):
 
     def _do_save(self) -> None:
         if self.load_failed and not self._corrupt_backed_up:
-            self._backup_corrupt_file()
+            self._corrupt_backed_up = True  # one-shot, whatever the outcome
+            backup_corrupt_file(smart_playlists_path(self._root))
         save_smart_playlists(self._root, self._playlists)
-
-    def _backup_corrupt_file(self) -> None:
-        """Keep the unreadable original as `.corrupt.bak` before the first
-        overwrite. One-shot, best-effort, as PlayHistory does."""
-        self._corrupt_backed_up = True
-        path = smart_playlists_path(self._root)
-        if not path.exists():
-            return
-        try:
-            path.replace(path.with_name(SMART_FILE + ".corrupt.bak"))
-        except OSError as exc:
-            logger.warning("could not back up corrupt %s: %s", path, exc)

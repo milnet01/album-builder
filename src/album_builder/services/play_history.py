@@ -23,6 +23,7 @@ from album_builder.domain import play_history as rules
 from album_builder.domain.library import Library
 from album_builder.domain.play_history import ListenMeter, SongStats
 from album_builder.domain.track import Track
+from album_builder.persistence.atomic_io import backup_corrupt_file
 from album_builder.persistence.debounce import DebouncedWriter
 from album_builder.persistence.play_history_io import (
     HISTORY_FILE,
@@ -181,17 +182,6 @@ class PlayHistory(QObject):
 
     def _do_save(self) -> None:
         if self.load_failed and not self._corrupt_backed_up:
-            self._backup_corrupt_file()
+            self._corrupt_backed_up = True  # one-shot, whatever the outcome
+            backup_corrupt_file(history_path(self._root))
         save_history(self._root, self._stats)
-
-    def _backup_corrupt_file(self) -> None:
-        """Keep the unreadable original as `.corrupt.bak` before the first
-        overwrite. One-shot, best-effort, as PlaylistStore does."""
-        self._corrupt_backed_up = True
-        path = history_path(self._root)
-        if not path.exists():
-            return
-        try:
-            path.replace(path.with_name(HISTORY_FILE + ".corrupt.bak"))
-        except OSError as exc:
-            logger.warning("could not back up corrupt %s: %s", path, exc)

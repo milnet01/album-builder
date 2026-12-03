@@ -99,3 +99,15 @@ def atomic_write_text(path: Path, content: str, *, encoding: str = "utf-8") -> N
 
 def atomic_write_bytes(path: Path, content: bytes) -> None:
     _atomic_write(path, "wb", content)
+
+
+def backup_corrupt_file(path: Path) -> None:
+    """Rename an unreadable user file to `<name>.corrupt.bak` before the
+    first overwrite, so a hand-fixable file is always recoverable.
+    Best-effort: a missing file is skipped and a failed rename only logs."""
+    if not path.exists():
+        return
+    try:
+        path.replace(path.with_name(path.name + ".corrupt.bak"))
+    except OSError as exc:
+        logger.warning("could not back up corrupt %s: %s", path, exc)

@@ -17,6 +17,7 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from album_builder.domain.playlist import Playlist
+from album_builder.persistence.atomic_io import backup_corrupt_file
 from album_builder.persistence.debounce import DebouncedWriter
 from album_builder.persistence.playlist_io import (
     PLAYLISTS_FILE,
@@ -110,18 +111,6 @@ class PlaylistStore(QObject):
 
     def _do_save(self) -> None:
         if self.load_failed and not self._corrupt_backed_up:
-            self._backup_corrupt_file()
+            self._corrupt_backed_up = True  # one-shot, whatever the outcome
+            backup_corrupt_file(self._root / STATE_DIR / PLAYLISTS_FILE)
         save_playlists(self._root, self._playlists)
-
-    def _backup_corrupt_file(self) -> None:
-        """Rename the unreadable original to `.corrupt.bak` before the first
-        overwrite so a hand-fixable file is always recoverable. One-shot,
-        best-effort (mirrors the `_write_migration_bak` posture)."""
-        self._corrupt_backed_up = True  # one-shot regardless of outcome
-        path = self._root / STATE_DIR / PLAYLISTS_FILE
-        if not path.exists():
-            return
-        try:
-            path.replace(path.with_name(PLAYLISTS_FILE + ".corrupt.bak"))
-        except OSError as exc:
-            logger.warning("could not back up corrupt %s: %s", path, exc)
