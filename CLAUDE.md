@@ -35,7 +35,7 @@ the live checkout, so the K Menu entry and a terminal run execute identical code
 "fix" this by `pip install -e .` into `.venv/` — the launcher would then shadow the
 checkout it is meant to run.
 
-bandit / pyright / shellcheck / semgrep / gitleaks / trivy are installed (see `/audit`).
+bandit / pyright / shellcheck / semgrep / gitleaks / trivy are installed (`check-code` runs them).
 
 ### Distribution
 
@@ -56,10 +56,6 @@ Four layers, signals up and writes down. Parts and dependency rules: `docs/desig
 - **Tests cite spec contracts** — every test has `# Spec: TC-NN-MM` (or `WCAG_*` / `RFC_*`). New load-bearing test files prefix the filename with the contract anchor (`test_TC_NN_*`); existing files keep their names (forward-only, no retroactive rename).
 - **Commits** — conventional (`feat: / fix: / docs: / test: / refactor: / chore:`); one logical change per commit; **no `Co-Authored-By` footer** (verify with `git log -10 --format=%B`).
 - **Dependency currency** — all deps run latest (features *and* security); `requirements*.txt` carry floors only, no upper caps. Any hold-back is documented (never a silent pin) in `docs/standards/dependency-currency.md`, which holds the ledger + retest triggers. Operationalises global §5.
-
-## Slash commands
-
-`/audit`, `/indie-review`, `/debt-sweep`, `/release`, `/bump`, `/feature-test`, `/triage`, `/security-review`, `/review` apply. Findings land in `ROADMAP.md`.
 
 ## Push and CI
 
