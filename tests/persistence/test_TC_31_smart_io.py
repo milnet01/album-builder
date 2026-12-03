@@ -82,6 +82,7 @@ BAD = {
     "op does not fit field": _rule(op="contains"),
     "value wrong type": _rule(value="0"),
     "negative number": _rule(value=-1),
+    "number past the editor's range": _rule(value=2**31),
     "bool as number": _rule(value=True),
     "days out of range": _rule(field="date_added", op="in_last_days", value=0),
     "bool limit": _with(limit=True),

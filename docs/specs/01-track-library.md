@@ -68,9 +68,12 @@ class Track:
     is_missing: bool                    # True if path no longer exists
     replaygain_track_gain: float | None = None   # Spec 21: dB, None if no ReplayGain tag
     replaygain_album_gain: float | None = None   # Spec 21: dB, None if no ReplayGain tag
+    genre: str = ""                     # Spec 31: every genre value, joined with "; "
+    year: int | None = None             # Spec 31: first four digits of the year tag
+    modified: datetime | None = None    # Spec 31: the file's modified time, UTC
 ```
 
-The two `replaygain_*` fields (Spec 21) carry `= None` defaults and are appended last so the frozen dataclass's non-default fields still precede them; they are read from ID3 `TXXX` ReplayGain frames at scan time.
+The two `replaygain_*` fields (Spec 21) carry `= None` defaults and are appended last so the frozen dataclass's non-default fields still precede them; they are read from ID3 `TXXX` ReplayGain frames at scan time. `genre`, `year` and `modified` (Spec 31 §4.1) follow them on the same terms; a missing track has `""`, `None` and `None`.
 
 `cover_data` is held in memory because covers are typically <500 KB and the library is bounded (~tens to low-hundreds of tracks). At higher scales we'd cache to disk; not v1. Bytes are passed through to the now-playing pane untouched — Qt's `QPixmap.loadFromData()` handles format detection from `cover_mime`.
 
@@ -201,6 +204,7 @@ The watcher mechanism (TC-01-P2-01, TC-01-P2-02) ships in Phase 2 via the `Libra
 - **TC-01-P2-01** — `LibraryWatcher` exposes `signal tracks_changed` emitted when the watched folder content changes. *(Phase 2)*
 - **TC-01-P2-02** — A new file added to `Tracks/` appears in `LibraryWatcher.library().tracks` within ~2 s without restart. *(Phase 2)*
 - **TC-01-P2-03** — A file removed from `Tracks/` is marked `is_missing=True`; not removed from any album that already referenced it. *(deferred — requires scan-diffing; tracked for a later phase)*
+- **TC-31-01 / TC-31-02** (Spec 31) — `genre` and `year` per container, and `modified` from the file. Test: `tests/domain/test_TC_31_track_tags.py`.
 - **TC-01-21** — `settings.write_tracks_folder(path)` round-trips through `read_tracks_folder()`; `LibraryWatcher.set_folder(path)` rescans `path` and emits `tracks_changed` with the new library.
 - **TC-01-22** — `LibraryPane.set_library` with an empty library shows the empty state (message naming the folder, a button emitting `choose_folder_requested`) and hides the table; a non-empty library shows the table again.
 - **TC-01-23** — File > Choose Music Folder...: a picked folder is saved and both library panes show its contents; a cancelled picker saves nothing and leaves the panes as they were.

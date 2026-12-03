@@ -1,6 +1,6 @@
 <!-- ants-roadmap-format: 1 -->
 <!-- Generated from the Ants Terminal roadmap store. Edit it with roadmap_log; hand edits are discarded by the next write. -->
-<!-- ants-roadmap-id-high-water: MUSI=409 -->
+<!-- ants-roadmap-id-high-water: MUSI=410 -->
 
 # Album Builder — Roadmap
 
@@ -148,9 +148,7 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   Next: the full rule-based MP-5.
   MP-5 spec: docs/specs/31-smart-playlists.md, accepted 2026-11-20 after
   review-contract (2 loops, cap; 15 verified findings, all fixed; calm
-  cap). Loop log: docs/reviews/31-smart-playlists-loop-log.md. No
-  deferred tail; the last loop's 4 fixes are read by no lane, so the
-  build is their reader.
+  cap). Loop log: docs/reviews/31-smart-playlists-loop-log.md. MP-5 built 2026-12-03; Spec 31 status implemented.
   **Layman:** Give the player tab the everyday features people expect from Spotify or WinAmp, such as resuming where you left off and favourites.
   Kind: implement.
 
@@ -518,6 +516,19 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   **Layman:** A change to a saved playlist made in the last quarter-second before you close the app may not be kept.
   Kind: fix.
   Source: found-while-building-spec-29-2026-11-18.
+
+- 📋 [MUSI-0410] **A playlists.json written by a newer app is moved aside and overwritten on the first save.**
+  PlaylistStore.__init__ treats SchemaTooNewError like a corrupt file:
+  load_failed is set, so the first save renames playlists.json to
+  .corrupt.bak and writes the older schema in its place. PlayHistory and
+  SmartPlaylistStore instead set read_only and never write a newer file.
+  Spec 17's startup-degradation row says the file is not overwritten.
+  Fix: a read_only branch, as the other two stores have, and a toast.
+  Found by the Spec 31 readability read, 2026-12-03 (lead, checked by
+  reading services/playlist_store.py).
+  **Layman:** If you open your saved playlists with an older copy of the app after using a newer one, the older app can replace them with an empty list (the newer file is kept as a backup copy).
+  Kind: fix.
+  Source: readability-read-2026-12-03.
 
 ## DeepSeek review fixes (2026-11-05)
 

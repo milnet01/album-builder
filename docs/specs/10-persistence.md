@@ -22,6 +22,7 @@ Define the rules for writing data to disk so that:
 | `Albums/<slug>/reports/*.{pdf,html}` | one per approval | n/a | on approve |
 | `.album-builder/state.json` | one global | spec below | on selection change, geometry change, debounced |
 | `.album-builder/play_history.json` | one global | Spec 29 §4.1 | on a counted play or a heart change, debounced |
+| `.album-builder/smart_playlists.json` | one global | Spec 31 §4.3 | on a smart playlist change, debounced |
 | `<config-dir>/album-builder/settings.json` (platform-resolved, Spec 22: Linux `<XDG_CONFIG_HOME or ~/.config>`, Windows `%LOCALAPPDATA%`, macOS `~/Library/Application Support`) | one global | spec below | on settings change |
 | `Tracks/<stem>.lrc` | one per aligned track | LRC (Spec 07) | on alignment completion |
 

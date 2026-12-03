@@ -1,7 +1,7 @@
 <!-- ants-spec-format: 1 -->
 # 31 — Smart playlists
 
-**Status:** accepted (2026-11-20).
+**Status:** implemented (2026-12-03).
 **Kind:** implement.
 **Source:** ROADMAP MUSI-0356 Phase MP-5 (user request 2026-07-25; owner decisions 2026-11-20).
 **Depends on:** 01, 10, 15, 17, 25, 29. **Amends:** 01, 10, 17.
@@ -108,7 +108,7 @@ def songs(pl: SmartPlaylist, candidates: Iterable[tuple[Track, SongStats]],
 | Fields | Operators | Value | A song with no value |
 |---|---|---|---|
 | title, artist, album artist, album, composer, genre | contains, not contains, is, is not, starts with | text | the value `Track` holds: title falls back to the file name, artist to "Unknown artist", album artist to the artist; the others are `""` |
-| year, duration (seconds), plays | is, is not, gt, lt | whole number `>= 0` | year `None` matches `is not` only |
+| year, duration (seconds), plays | is, is not, gt, lt | whole number, 0 to 2147483647 (the editor's ceiling) | year `None` matches `is not` only |
 | date added, last played | in last days, not in last days | whole number of days, 1 to 36500 | matches `not in last days` only |
 | favourite | is | `true` or `false` | not hearted is `false` |
 

@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
     QApplication,
     QComboBox,
     QDateTimeEdit,
+    QDialog,
     QFileDialog,
     QInputDialog,
     QLineEdit,
@@ -39,6 +40,7 @@ from album_builder import i18n
 from album_builder.domain.album import AlbumStatus
 from album_builder.domain.library import SUPPORTED_EXTENSIONS
 from album_builder.domain.play_queue import QueueSnapshot
+from album_builder.domain.smart_playlist import SmartPlaylist
 from album_builder.domain.track import Track
 from album_builder.i18n import tr
 from album_builder.persistence.lrc_io import read_lrc
@@ -75,6 +77,7 @@ from album_builder.services.player import Player, PlayerState
 from album_builder.services.playlist_store import PlaylistStore
 from album_builder.services.replaygain import ReplayGainService
 from album_builder.services.report import list_warnings, report_paths_for
+from album_builder.services.smart_playlist_store import SmartPlaylistStore
 from album_builder.services.updater import install_kind
 from album_builder.services.usage_index import UsageIndex
 from album_builder.services.window_placement import Placement, placement_for
@@ -86,6 +89,7 @@ from album_builder.ui.now_playing_pane import NowPlayingPane
 from album_builder.ui.player_pane import PlayerPane
 from album_builder.ui.playlists_pane import PlaylistsPane
 from album_builder.ui.queue_pane import QueuePane
+from album_builder.ui.smart_playlist_dialog import SmartPlaylistDialog
 from album_builder.ui.theme import THEMES, Glyphs, palette_for, qt_stylesheet
 from album_builder.ui.toast import Toast
 from album_builder.ui.top_bar import TopBar
@@ -232,6 +236,11 @@ class MainWindow(QMainWindow):
         self._play_history = PlayHistory(
             project_root, self._player, library_watcher, parent=self,
         )
+        # Spec 31: smart playlists, in smart_playlists.json. Songs come from
+        # the library and the play history, so it is built after both.
+        self._smart_store = SmartPlaylistStore(
+            project_root, library_watcher, self._play_history, parent=self,
+        )
 
         # UI-tier settings cached at startup (Spec 09 §The approve flow
         # step 6 + Spec 10 §`settings.json` schema). Re-reading on every
@@ -351,6 +360,17 @@ class MainWindow(QMainWindow):
                 "Hearts and play counts were saved by a newer Album Builder. "
                 "Changes will not be saved until you update the app."
             ))
+        # Spec 31 §4.3: the same for smart_playlists.json.
+        if self._smart_store.load_failed:
+            self._show_toast(tr(
+                "smart_playlists.json was unreadable; started with no smart playlists. "
+                "Your original file is preserved as smart_playlists.json.corrupt.bak."
+            ))
+        elif self._smart_store.read_only:
+            self._show_toast(tr(
+                "Smart playlists were saved by a newer Album Builder. "
+                "They are not shown, and changes will not be saved until you update the app."
+            ))
 
         # Debounced state-save timer for splitter / geometry mutations (TC-03-10).
         self._state_save_timer = QTimer(self)
@@ -430,6 +450,12 @@ class MainWindow(QMainWindow):
         self.player_library_pane.favourite_toggled.connect(self._play_history.set_favourite)
         self._player_pane.favourite_toggled.connect(self._play_history.set_favourite)
         self.playlists_pane.smart_play_requested.connect(self._on_play_smart_list)
+        # Spec 31: smart playlists in the same list; their own signals.
+        self.playlists_pane.set_smart_store(self._smart_store)
+        self.playlists_pane.create_smart_requested.connect(self._on_new_smart_playlist)
+        self.playlists_pane.edit_smart_requested.connect(self._on_edit_smart_playlist)
+        self.playlists_pane.rename_smart_committed.connect(self._on_rename_smart_playlist)
+        self.playlists_pane.delete_smart_requested.connect(self._on_delete_smart_playlist)
         for pane in self._library_panes:
             pane.add_to_playlist_requested.connect(self._on_add_to_playlist)
             pane.choose_folder_requested.connect(self._on_choose_music_folder)
@@ -1083,24 +1109,65 @@ class MainWindow(QMainWindow):
 
     def _on_delete_playlist(self, playlist_id: str) -> None:
         pl = self._playlist_store.find(playlist_id)
-        if pl is None:
-            return
+        if pl is not None and self._confirm_delete_playlist(pl.name):
+            self._playlist_store.delete(playlist_id)
+
+    def _confirm_delete_playlist(self, name: str) -> bool:
         # Default-Cancel confirm: a deleted playlist keeps no backup (unlike an
         # album's .trash), so the safer default-Cancel form is used here rather
         # than the plainer question() Yes/No shorthand (Spec 17 §Delete).
         msg = QMessageBox(self)
         msg.setWindowTitle(tr("Delete playlist"))
         msg.setText(
-            tr("Delete playlist '{name}'? This cannot be undone.", name=pl.name)
+            tr("Delete playlist '{name}'? This cannot be undone.", name=name)
         )
         msg.setIcon(QMessageBox.Icon.Question)
         delete_btn = msg.addButton(tr("Delete"), QMessageBox.ButtonRole.AcceptRole)
         cancel_btn = msg.addButton(QMessageBox.StandardButton.Cancel)
         msg.setDefaultButton(cancel_btn)
         msg.exec()
-        if msg.clickedButton() is not delete_btn:
+        return msg.clickedButton() is delete_btn
+
+    # --- Smart playlists (Spec 31) -----------------------------------------
+
+    def _smart_dialog(self, existing: SmartPlaylist | None) -> SmartPlaylist | None:
+        """Open the rule editor; the edited playlist, or None on Cancel."""
+        dialog = SmartPlaylistDialog(
+            existing, lambda pl: len(self._smart_store.songs_for(pl)), self,
+        )
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return None
+        return dialog.result_playlist()
+
+    def _on_new_smart_playlist(self) -> None:
+        pl = self._smart_dialog(None)
+        if pl is not None:
+            self._smart_store.create(pl)
+
+    def _on_edit_smart_playlist(self, smart_id: str) -> None:
+        existing = next(
+            (p for p in self._smart_store.playlists()
+             if p.id == smart_id and isinstance(p, SmartPlaylist)), None,
+        )
+        if existing is None:
             return
-        self._playlist_store.delete(playlist_id)
+        pl = self._smart_dialog(existing)
+        if pl is not None:
+            self._smart_store.update(pl)
+
+    def _on_rename_smart_playlist(self, smart_id: str, new_name: str) -> None:
+        try:
+            self._smart_store.rename(smart_id, new_name)
+        except ValueError:
+            # Rejected (empty name): revert the inline edit, as Spec 17 does.
+            self.playlists_pane.set_playlists(self._playlist_store.playlists())
+
+    def _on_delete_smart_playlist(self, smart_id: str) -> None:
+        pl = next((p for p in self._smart_store.playlists() if p.id == smart_id), None)
+        if pl is None:
+            return
+        if self._confirm_delete_playlist(pl.name or tr("Unreadable smart playlist")):
+            self._smart_store.delete(smart_id)
 
     def _on_play_playlist(self, playlist_id: str) -> None:
         pl = self._playlist_store.find(playlist_id)
@@ -1856,6 +1923,11 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             logger.exception("PlaylistStore.flush() failed during closeEvent")
             failures.append(f"playlist-store flush: {_redact_home(exc)}")
+        try:
+            self._smart_store.flush()
+        except Exception as exc:
+            logger.exception("SmartPlaylistStore.flush() failed during closeEvent")
+            failures.append(f"smart-playlist-store flush: {_redact_home(exc)}")
         try:
             self._save_state_now(position)
         except Exception as exc:

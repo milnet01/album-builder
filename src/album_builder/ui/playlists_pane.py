@@ -12,6 +12,12 @@ Recently played, Most played - sit above the user's playlists. They carry a
 `SmartList` under their own role and never a store id, so the id-carrying
 signals never fire for them; Play emits `smart_play_requested` instead.
 
+Spec 31: once a `SmartPlaylistStore` is set, the user's smart playlists sit
+between those three and the ordinary playlists. Each carries its id under
+`_SMART_ID_ROLE` (never `_ID_ROLE`), so they get their own signals; their
+rules set the order, so Up, Down and Remove stay off. A row this build cannot
+read shows greyed and can only be deleted.
+
 Track rows resolve through a stashed `Library`: a present track shows its title,
 a path not in the library shows "<basename> (missing)" and is never dropped. The
 library may be `None` before the first `set_library` (it is a frozen dataclass
@@ -25,6 +31,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtGui import QPalette
 from PyQt6.QtWidgets import (
     QAbstractItemView,
     QFrame,
@@ -33,11 +40,13 @@ from PyQt6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QPushButton,
+    QStyledItemDelegate,
     QVBoxLayout,
 )
 
 from album_builder.domain.library import Library
 from album_builder.domain.playlist import Playlist
+from album_builder.domain.smart_playlist import UnreadableSmartPlaylist
 from album_builder.domain.track import Track
 from album_builder.i18n import N_, tr
 from album_builder.services.play_history import SmartList
@@ -45,16 +54,31 @@ from album_builder.ui.theme import Glyphs
 
 if TYPE_CHECKING:
     from album_builder.services.play_history import PlayHistory
+    from album_builder.services.smart_playlist_store import SmartPlaylistStore
 
 _ID_ROLE = Qt.ItemDataRole.UserRole
 _SMART_ROLE = Qt.ItemDataRole.UserRole + 1
+_SMART_ID_ROLE = Qt.ItemDataRole.UserRole + 2  # Spec 31 smart playlist id
+_EDIT_NAME_ROLE = Qt.ItemDataRole.UserRole + 3  # the name an inline edit starts from
 
 # Spec 29 §4.4: the built-in rows, in display order.
-_SMART_NAMES = (
+_BUILT_IN_NAMES = (
     (SmartList.FAVOURITES, N_("{icon} Favourites")),
     (SmartList.RECENTLY_PLAYED, N_("{icon} Recently played")),
     (SmartList.MOST_PLAYED, N_("{icon} Most played")),
 )
+
+
+class _NameDelegate(QStyledItemDelegate):
+    """Starts an inline rename from `_EDIT_NAME_ROLE` where a row sets it, so a
+    smart row's edit box holds its name without the glyph (Spec 31 §4.5)."""
+
+    def setEditorData(self, editor, index) -> None:
+        name = index.data(_EDIT_NAME_ROLE)
+        if name is None:
+            super().setEditorData(editor, index)
+        else:
+            editor.setText(name)
 
 
 class PlaylistsPane(QFrame):
@@ -67,6 +91,11 @@ class PlaylistsPane(QFrame):
     move_track_requested = pyqtSignal(object, int, int)  # (id, from, to)
     remove_track_requested = pyqtSignal(object, int)     # (id, index)
     smart_play_requested = pyqtSignal(object)    # Type: list[Track], the shown songs
+    # Spec 31: smart playlists, which never reach PlaylistStore.
+    create_smart_requested = pyqtSignal()
+    edit_smart_requested = pyqtSignal(object)            # smart id
+    rename_smart_committed = pyqtSignal(object, str)     # (smart id, new name)
+    delete_smart_requested = pyqtSignal(object)          # smart id
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -76,7 +105,9 @@ class PlaylistsPane(QFrame):
         self._library: Library | None = None
         # Spec 29: None until set_play_history; then the built-in rows show.
         self._history: PlayHistory | None = None
-        self._smart_tracks: list[Track] = []
+        # Spec 31: None until set_smart_store; then the smart rows show.
+        self._smart_store: SmartPlaylistStore | None = None
+        self._auto_tracks: list[Track] = []
         # Set when a move/remove intent is emitted so the *next* set_playlists
         # re-render lands the track selection on the moved/removed slot (the
         # keyboard-reorder path). None => preserve the track row by index.
@@ -98,8 +129,14 @@ class PlaylistsPane(QFrame):
         self.btn_new.setAccessibleName(tr("New playlist"))
         self.btn_delete = QPushButton(tr("Delete"))
         self.btn_delete.setAccessibleName(tr("Delete playlist"))
-        pl_header.addWidget(self.btn_new)
-        pl_header.addWidget(self.btn_delete)
+        self.btn_new_smart = QPushButton(tr("New smart"))
+        self.btn_new_smart.setAccessibleName(tr("New smart playlist"))
+        self.btn_edit_rules = QPushButton(tr("Edit rules"))
+        self.btn_edit_rules.setAccessibleName(tr("Edit smart playlist rules"))
+        self.btn_new_smart.setVisible(False)  # shown by set_smart_store
+        self.btn_edit_rules.setVisible(False)
+        for b in (self.btn_new, self.btn_new_smart, self.btn_edit_rules, self.btn_delete):
+            pl_header.addWidget(b)
         layout.addLayout(pl_header)
 
         self.playlists_list = QListWidget()
@@ -107,6 +144,7 @@ class PlaylistsPane(QFrame):
         self.playlists_list.setAccessibleName(tr("Saved playlists"))
         # Rename is an inline double-click edit committing rename_committed.
         self.playlists_list.setEditTriggers(QAbstractItemView.EditTrigger.DoubleClicked)
+        self.playlists_list.setItemDelegate(_NameDelegate(self.playlists_list))
         self.playlists_list.currentRowChanged.connect(self._on_playlist_row_changed)
         self.playlists_list.itemChanged.connect(self._on_item_changed)
         layout.addWidget(self.playlists_list)
@@ -139,6 +177,8 @@ class PlaylistsPane(QFrame):
         layout.addWidget(self.tracks_list)
 
         self.btn_new.clicked.connect(self.create_requested.emit)
+        self.btn_new_smart.clicked.connect(self.create_smart_requested.emit)
+        self.btn_edit_rules.clicked.connect(self._on_edit_rules_clicked)
         self.btn_delete.clicked.connect(self._on_delete_clicked)
         self.btn_play.clicked.connect(self._on_play_clicked)
         self.btn_track_up.clicked.connect(lambda: self._on_move_track(-1))
@@ -153,31 +193,38 @@ class PlaylistsPane(QFrame):
         """Render one row per playlist by name, preserving the selection by id.
 
         If the previously-selected id is gone (e.g. just deleted), select the
-        first remaining row, or clear the selection when the catalogue is now
-        empty (TC-17-27)."""
+        first ordinary playlist, or nothing when there is none (TC-17-27)."""
         prev_id = self.current_playlist_id()
         prev_smart = self.current_smart_list()
+        prev_smart_id = self.current_smart_id()
         self._playlists = list(playlists)
 
         self._rebuilding = True
         self.playlists_list.clear()
         if self._history is not None:
-            for which, name in _SMART_NAMES:
+            for which, name in _BUILT_IN_NAMES:
                 item = QListWidgetItem(tr(name, icon=Glyphs.AUTO_LIST))
                 item.setData(_SMART_ROLE, which)
                 item.setToolTip(tr("Fills itself from what you play"))
                 # Not editable: the default flags lack ItemIsEditable.
                 self.playlists_list.addItem(item)
+        if self._smart_store is not None:
+            for spl in self._smart_store.playlists():
+                self.playlists_list.addItem(self._smart_item(spl))
+        first_playlist = self.playlists_list.count()
         for pl in self._playlists:
             item = QListWidgetItem(pl.name)
             item.setData(_ID_ROLE, pl.id)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsEditable)
             self.playlists_list.addItem(item)
-        target = self._row_for_id(prev_id)
         if prev_smart is not None:
-            target = self._smart_row(prev_smart)
+            target = self._row_with(_SMART_ROLE, prev_smart)
+        elif prev_smart_id is not None:
+            target = self._row_with(_SMART_ID_ROLE, prev_smart_id)
+        else:
+            target = self._row_with(_ID_ROLE, prev_id)
         if target < 0 and self._playlists:
-            target = self._smart_count()  # prior selection gone: the first playlist
+            target = first_playlist  # prior selection gone: the first playlist
         self.playlists_list.setCurrentRow(target)
         self._rebuilding = False
 
@@ -194,6 +241,18 @@ class PlaylistsPane(QFrame):
         self._history = history
         history.changed.connect(self._on_history_changed)
         self.set_playlists(self._playlists)
+
+    def set_smart_store(self, store: SmartPlaylistStore) -> None:
+        """Spec 31: show the smart playlists, re-rendered on every change."""
+        self._smart_store = store
+        store.changed.connect(lambda: self.set_playlists(self._playlists))
+        self.btn_new_smart.setVisible(True)
+        self.btn_edit_rules.setVisible(True)
+        self.set_playlists(self._playlists)
+
+    def current_smart_id(self) -> str | None:
+        item = self.playlists_list.currentItem()
+        return None if item is None else item.data(_SMART_ID_ROLE)
 
     def current_playlist_id(self) -> str | None:
         item = self.playlists_list.currentItem()
@@ -217,13 +276,8 @@ class PlaylistsPane(QFrame):
             desired = self.tracks_list.currentRow()
 
         self.tracks_list.clear()
-        which = self.current_smart_list()
-        self._smart_tracks = (
-            self._history.smart_list(which)
-            if which is not None and self._history is not None
-            else []
-        )
-        for track in self._smart_tracks:
+        self._auto_tracks = self._worked_out_songs()
+        for track in self._auto_tracks:
             self.tracks_list.addItem(QListWidgetItem(track.title))
         if pl is not None:
             for path in pl.track_paths:
@@ -243,9 +297,15 @@ class PlaylistsPane(QFrame):
 
     def _update_buttons(self) -> None:
         has_pl = self.current_playlist_id() is not None
-        self.btn_delete.setEnabled(has_pl)
+        smart_id = self.current_smart_id()
+        readable_smart = smart_id is not None and not self._is_unreadable(smart_id)
+        self.btn_delete.setEnabled(has_pl or smart_id is not None)
+        self.btn_edit_rules.setEnabled(readable_smart)
         # A built-in row plays too; it is never deleted, reordered or edited.
-        self.btn_play.setEnabled(has_pl or self.current_smart_list() is not None)
+        # A smart row plays and is deleted, but its rules set the order.
+        self.btn_play.setEnabled(
+            has_pl or readable_smart or self.current_smart_list() is not None
+        )
 
         row = self.tracks_list.currentRow()
         n = self.tracks_list.count()
@@ -262,21 +322,48 @@ class PlaylistsPane(QFrame):
             return None
         return next((pl for pl in self._playlists if pl.id == pl_id), None)
 
-    def _smart_count(self) -> int:
-        return 0 if self._history is None else len(_SMART_NAMES)
-
-    def _smart_row(self, which: SmartList) -> int:
-        if self._history is None:
+    def _row_with(self, role: int, value: object) -> int:
+        """The first row whose `role` data equals `value`, or -1."""
+        if value is None:
             return -1
-        return next(row for row, (w, _name) in enumerate(_SMART_NAMES) if w == which)
-
-    def _row_for_id(self, pl_id: str | None) -> int:
-        if pl_id is None:
-            return -1
-        for row, pl in enumerate(self._playlists):
-            if pl.id == pl_id:
-                return row + self._smart_count()
+        for row in range(self.playlists_list.count()):
+            if self.playlists_list.item(row).data(role) == value:
+                return row
         return -1
+
+    def _smart_item(self, spl) -> QListWidgetItem:
+        """A Spec 31 smart row: glyph-prefixed, renamable, or greyed if unreadable."""
+        if isinstance(spl, UnreadableSmartPlaylist):
+            name = spl.name or tr("Unreadable smart playlist")
+            item = QListWidgetItem(f"{Glyphs.AUTO_LIST} {name}")
+            item.setToolTip(tr("This smart playlist can't be read by this version"))
+            item.setForeground(self.playlists_list.palette().color(
+                QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text))
+            font = item.font()
+            font.setItalic(True)
+            item.setFont(font)
+        else:
+            item = QListWidgetItem(f"{Glyphs.AUTO_LIST} {spl.name}")
+            item.setData(_EDIT_NAME_ROLE, spl.name)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsEditable)
+        item.setData(_SMART_ID_ROLE, spl.id)
+        return item
+
+    def _is_unreadable(self, smart_id: str) -> bool:
+        return self._smart_store is not None and any(
+            isinstance(p, UnreadableSmartPlaylist) and p.id == smart_id
+            for p in self._smart_store.playlists()
+        )
+
+    def _worked_out_songs(self) -> list[Track]:
+        """The selected built-in list's or smart playlist's songs, now."""
+        which = self.current_smart_list()
+        if which is not None and self._history is not None:
+            return self._history.smart_list(which)
+        smart_id = self.current_smart_id()
+        if smart_id is not None and self._smart_store is not None:
+            return self._smart_store.songs(smart_id)
+        return []
 
     # --- signal adapters ----------------------------------------------------
 
@@ -286,22 +373,41 @@ class PlaylistsPane(QFrame):
         self._render_tracks()
 
     def _on_history_changed(self) -> None:
-        if self.current_smart_list() is not None:
+        if self.current_smart_list() is not None or self.current_smart_id() is not None:
             self._render_tracks()
 
     def _on_item_changed(self, item: QListWidgetItem) -> None:
-        if self._rebuilding or item.data(_ID_ROLE) is None:
+        if self._rebuilding:
             return
-        self.rename_committed.emit(item.data(_ID_ROLE), item.text())
+        if item.data(_SMART_ID_ROLE) is not None:
+            self.rename_smart_committed.emit(item.data(_SMART_ID_ROLE), item.text())
+        elif item.data(_ID_ROLE) is not None:
+            self.rename_committed.emit(item.data(_ID_ROLE), item.text())
 
     def _on_delete_clicked(self) -> None:
         pl_id = self.current_playlist_id()
+        smart_id = self.current_smart_id()
         if pl_id is not None:
             self.delete_requested.emit(pl_id)
+        elif smart_id is not None:
+            self.delete_smart_requested.emit(smart_id)
+
+    def _on_edit_rules_clicked(self) -> None:
+        smart_id = self.current_smart_id()
+        if smart_id is not None and not self._is_unreadable(smart_id):
+            self.edit_smart_requested.emit(smart_id)
 
     def _on_play_clicked(self) -> None:
         if self.current_smart_list() is not None:
-            self.smart_play_requested.emit(list(self._smart_tracks))
+            self.smart_play_requested.emit(list(self._auto_tracks))
+            return
+        smart_id = self.current_smart_id()
+        if smart_id is not None:
+            if self._is_unreadable(smart_id):
+                return
+            # Spec 31 §4.5: work the songs out again, show them, play them.
+            self._render_tracks()
+            self.smart_play_requested.emit(list(self._auto_tracks))
             return
         pl_id = self.current_playlist_id()
         if pl_id is not None:

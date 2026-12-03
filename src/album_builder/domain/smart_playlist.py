@@ -17,6 +17,8 @@ from album_builder.domain.track import Track
 
 
 class Field(StrEnum):
+    # Each value is written to smart_playlists.json, and each text field's
+    # value is also the `Track` attribute it reads (`getattr(track, value)`).
     TITLE = "title"
     ARTIST = "artist"
     ALBUM_ARTIST = "album_artist"
@@ -53,6 +55,9 @@ NUMBER_OPS = (Op.IS, Op.IS_NOT, Op.GT, Op.LT)
 DATE_OPS = (Op.IN_LAST_DAYS, Op.NOT_IN_LAST_DAYS)
 
 MAX_DAYS = 36500
+# The largest whole number a rule may hold: a Qt spin box's ceiling, so the
+# rule editor can always show a stored value. A larger one is unreadable.
+MAX_NUMBER = 2**31 - 1
 MAX_LIMIT = 9999
 
 
@@ -99,6 +104,12 @@ class UnreadableSmartPlaylist:
     raw: object
     id: str
 
+    @property
+    def name(self) -> str:
+        """The entry's stored name if it has a text one, else ""."""
+        name = self.raw.get("name") if isinstance(self.raw, dict) else None
+        return name if isinstance(name, str) else ""
+
 
 def is_whole_number(value: object) -> bool:
     # bool is an int subclass; a bool is never a whole number here.
@@ -113,14 +124,15 @@ def rule_fits(rule: Rule) -> bool:
     if rule.field in TEXT_FIELDS:
         return isinstance(value, str)
     if rule.field in NUMBER_FIELDS:
-        return is_whole_number(value) and value >= 0
+        return is_whole_number(value) and 0 <= value <= MAX_NUMBER
     if rule.field in DATE_FIELDS:
         return is_whole_number(value) and 1 <= value <= MAX_DAYS
     return isinstance(value, bool)
 
 
 def _text_values(field: Field, track: Track) -> list[str]:
-    """The casefolded text a text rule tests; genre one value at a time."""
+    """The casefolded text a text rule tests; genre one value at a time,
+    split on the "; " that `track._join_genres` joins with."""
     if field is Field.GENRE:
         return [g.casefold() for g in track.genre.split("; ")] if track.genre else [""]
     return [getattr(track, field.value).casefold()]

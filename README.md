@@ -51,6 +51,9 @@ See [`CHANGELOG.md`](CHANGELOG.md) for what changed in each release.
   really listen to each song, and its Playlists list starts with three
   lists that fill themselves: Favourites, Recently played and Most
   played.
+  Smart playlists fill themselves from rules you choose, such as
+  "never played" or "jazz from before 1990", and keep up as your
+  library and listening change.
   For background listening, *View → Mini player* shrinks the app into
   a small window that stays above your other windows.
 - **Shows lyrics in time with the song.** Lyrics files (`.lrc`) scroll

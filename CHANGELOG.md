@@ -10,6 +10,16 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
 
 ### Added
 
+- **Smart playlists that fill themselves from your rules** (MUSI-0356)
+  In the Player tab, "New smart" makes a playlist from rules you
+  choose, such as "Genre is Jazz" and "Year is less than 1990", or
+  "Date added is in the last 30 days". Pick whether a song must match
+  all the rules or any one, how to order the songs, and an optional
+  limit. The list updates itself as your library and listening change.
+  "Never played" and "Recently added" are there to start with; you can
+  rename, edit or delete them like any other. "Date added" is the date
+  the song file was last changed.
+
 - **A mini player.**
   The new ⤡ button beside the volume slider (or View → Mini player, or
   Ctrl+Shift+M) shrinks Album Builder into a small window. It shows the

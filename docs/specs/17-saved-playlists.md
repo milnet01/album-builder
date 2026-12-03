@@ -477,10 +477,11 @@ Player tab, two stacked surfaces (saved playlists above the live Up Next queue):
 ```
 Player tab
 +-----------------------------------------------------+
-|  Playlists            [New] [Delete]                |   (rename: double-click a row)
+|  Playlists  [New] [New smart] [Edit rules] [Delete] |   (rename: double-click a row)
 |     ↻ Favourites                                    |   (built-in, Spec 29)
 |     ↻ Recently played                               |
 |     ↻ Most played                                   |
+|     ↻ Never played                                  |   (smart playlists, Spec 31)
 |   > Happy                                           |
 |     Energetic                                       |
 |  --------------------------------------------------  |
@@ -493,6 +494,9 @@ Player tab
 +-----------------------------------------------------+
 ```
 
+- **Smart playlists (Spec 31 §4.5):** they sit between Spec 29's lists and
+  the ordinary playlists, with their own signals, so none reaches
+  `PlaylistStore`. Their rules set the order, so Up, Down and Remove are off.
 - **Accessibility:** every button has an accessible name; reorder is keyboard-
   operable via Up/Down (no drag required). The playlists and tracks lists are
   standard focusable item views. Deleting prompts a confirm dialog (a destructive
