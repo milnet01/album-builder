@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import base64
+import re
 import struct
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 import mutagen
 from mutagen import File as MutagenFile
 from mutagen.asf import ASFTags
 from mutagen.flac import Picture
-from mutagen.id3 import APIC, COMM, ID3, USLT
+from mutagen.id3 import APIC, COMM, ID3, TCON, USLT
 from mutagen.mp4 import MP4Cover, MP4Tags
 
 
@@ -35,6 +37,12 @@ class Track:
     # defaults so the frozen dataclass's non-default fields still precede them.
     replaygain_track_gain: float | None = None
     replaygain_album_gain: float | None = None
+    # Spec 31 §4.1: every genre value joined with "; ", the year's first four
+    # digits, and the file's modified time (UTC), which smart playlists use as
+    # the date the song was added.
+    genre: str = ""
+    year: int | None = None
+    modified: datetime | None = None
 
     @classmethod
     def from_path(cls, path: Path, *, allow_missing: bool = False) -> Track:
@@ -44,7 +52,9 @@ class Track:
                 raise FileNotFoundError(path)
             return cls._missing(path)
 
-        size = path.stat().st_size
+        stat = path.stat()
+        size = stat.st_size
+        modified = datetime.fromtimestamp(stat.st_mtime, UTC)
         mf = _open_tags(MutagenFile, path)
         # `mf` is dict-like: bool() counts TAGS, so a tagless file is falsy while
         # still carrying a perfectly good stream length (MUSI-0360).
@@ -67,6 +77,9 @@ class Track:
             lyrics_text = _lyrics_text(id3)
             cover_data, cover_mime = _first_apic_image(id3)
             rg_track, rg_album = _read_replaygain(id3)
+            frame = id3.get("TCON")
+            genres = frame.genres if isinstance(frame, TCON) else []
+            year = _parse_year(_text(id3, "TDRC"))
         else:
             # Vorbis comments, MP4 atoms and ASF attributes onto the same fields.
             title = _container_text(tags, "title") or path.name
@@ -78,6 +91,8 @@ class Track:
             lyrics_text = _container_text(tags, "lyrics") or None
             cover_data, cover_mime = _container_cover(mf, tags)
             rg_track, rg_album = _container_replaygain(tags)
+            genres = _container_values(tags, "genre")
+            year = _parse_year(_container_text(tags, "year"))
 
         return cls(
             path=path,
@@ -95,6 +110,9 @@ class Track:
             is_missing=False,
             replaygain_track_gain=rg_track,
             replaygain_album_gain=rg_album,
+            genre=_join_genres(genres),
+            year=year,
+            modified=modified,
         )
 
     @classmethod
@@ -149,6 +167,8 @@ _VORBIS_KEYS = {
     "composer": "composer",
     "comment": "comment",
     "lyrics": "lyrics",
+    "genre": "genre",
+    "year": "date",
 }
 _MP4_KEYS = {
     "title": "\xa9nam",
@@ -158,6 +178,8 @@ _MP4_KEYS = {
     "composer": "\xa9wrt",
     "comment": "\xa9cmt",
     "lyrics": "\xa9lyr",
+    "genre": "\xa9gen",
+    "year": "\xa9day",
 }
 _ASF_KEYS = {
     "title": "Title",
@@ -167,27 +189,51 @@ _ASF_KEYS = {
     "composer": "WM/Composer",
     "comment": "Description",
     "lyrics": "WM/Lyrics",
+    "genre": "WM/Genre",
+    "year": "WM/Year",
 }
 
 
-def _container_text(tags, field: str) -> str:
-    """Read one field from a non-ID3 tag block, or "" if it is absent.
+def _container_values(tags, field: str) -> list[str]:
+    """Every value of one field in a non-ID3 tag block, stripped; [] if absent.
 
-    Values arrive as a list in every container - str of the first element is
-    right for Vorbis and MP4 alike, and for ASF's attribute objects.
+    Values arrive as a list in every container - str() is right for Vorbis and
+    MP4 alike, and for ASF's attribute objects.
     """
     if tags is None:
-        return ""
+        return []
     if isinstance(tags, MP4Tags):
         keys = _MP4_KEYS
     elif isinstance(tags, ASFTags):
         keys = _ASF_KEYS
     else:
         keys = _VORBIS_KEYS
-    values = tags.get(keys[field])
-    if not values:
-        return ""
-    return str(values[0]).strip()
+    return [str(value).strip() for value in tags.get(keys[field]) or []]
+
+
+def _container_text(tags, field: str) -> str:
+    """The first value of one field in a non-ID3 tag block, or "" if absent."""
+    values = _container_values(tags, field)
+    return values[0] if values else ""
+
+
+def _join_genres(genres: list[str]) -> str:
+    """Join genre values with "; " (Spec 31 §4.1). Each loses spaces and a
+    leading "/": mutagen reads an ID3v2.3 `(17)/Jazz` as `Rock`, `/Jazz`."""
+    cleaned = (g.strip().removeprefix("/").strip() for g in genres)
+    return "; ".join(g for g in cleaned if g)
+
+
+_YEAR = re.compile(r"\d{4}")
+
+
+def _parse_year(text: str) -> int | None:
+    """The first run of four digits, kept when it is 1000..9999 (Spec 31 §4.1)."""
+    found = _YEAR.search(text)
+    if found is None:
+        return None
+    year = int(found.group())
+    return year if year >= 1000 else None
 
 
 def _container_cover(mf, tags) -> tuple[bytes | None, str | None]:
