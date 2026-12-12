@@ -59,12 +59,14 @@ jobs:
         # test hang watchdog (tests/_hang_watchdog.py, MUSI-0388) uses to print
         # a native stack of a test stuck past 60 s. `appstream` supplies
         # appstreamcli, so TC-27-05 validates the metainfo instead of skipping.
+        # libQt6Multimedia links libva and libva-drm, which the runner image no
+        # longer ships (every Qt test failed to import, 2026-12-03).
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 \
             fonts-dejavu-core libgl1 libegl1 libxkbcommon0 libdbus-1-3 dbus \
-            libpulse0 libasound2t64 desktop-file-utils elfutils appstream
+            libpulse0 libasound2t64 libva2 libva-drm2 desktop-file-utils elfutils appstream
 
       - name: Create virtualenv and install dependencies
         run: |
