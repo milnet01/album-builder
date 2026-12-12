@@ -517,7 +517,7 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   Kind: fix.
   Source: found-while-building-spec-29-2026-11-18.
 
-- 📋 [MUSI-0410] **A playlists.json written by a newer app is moved aside and overwritten on the first save.**
+- ✅ [MUSI-0410] **A playlists.json written by a newer app is moved aside and overwritten on the first save.**
   PlaylistStore.__init__ treats SchemaTooNewError like a corrupt file:
   load_failed is set, so the first save renames playlists.json to
   .corrupt.bak and writes the older schema in its place. PlayHistory and

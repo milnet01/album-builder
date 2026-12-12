@@ -179,16 +179,35 @@ def test_startup_clean_and_absent_leave_load_failed_false(qapp, tmp_path: Path) 
     assert PlaylistStore(tmp_path).load_failed is False
 
 
-def test_startup_degradation_on_too_new_and_non_object(qapp, tmp_path: Path) -> None:
+def test_startup_degradation_on_non_object(qapp, tmp_path: Path) -> None:
+    f = _file(tmp_path)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("[]")  # valid JSON, non-object
+    store = PlaylistStore(tmp_path)
+    assert store.load_failed is True
+    assert store.read_only is False
+
+
+# Spec: TC-17-26 - a file from a newer app is never renamed or overwritten:
+# the store works in memory only (MUSI-0410).
+def test_newer_file_is_read_only_and_never_written(qapp, tmp_path: Path) -> None:
     import json
 
     f = _file(tmp_path)
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps({"schema_version": 999, "playlists": []}))
-    assert PlaylistStore(tmp_path).load_failed is True
+    newer = json.dumps({"schema_version": 999, "playlists": []}).encode()
+    f.write_bytes(newer)
 
-    f.write_text(json.dumps([]))  # valid JSON, non-object
-    assert PlaylistStore(tmp_path).load_failed is True
+    store = PlaylistStore(tmp_path)
+    assert store.read_only is True
+    assert store.load_failed is False
+    assert store.playlists() == []
+
+    store.create("In memory")
+    store.flush()
+    assert [pl.name for pl in store.playlists()] == ["In memory"]
+    assert f.read_bytes() == newer
+    assert not _corrupt_bak(tmp_path).exists()
 
 
 # Spec: TC-17-26 - a file that is not UTF-8 starts empty instead of crashing

@@ -79,6 +79,11 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
 
 ### Fixed
 
+- **Opening your playlists with an older copy of the app no longer replaces them** (MUSI-0410)
+  If a newer version of Album Builder saved your playlists, an older
+  version now leaves that file alone and tells you to update, instead of
+  setting it aside as damaged and saving an empty list over it.
+
 - **A playlist change made just before closing the app is now kept** (MUSI-0409)
   Before, a change to a saved playlist made in the last quarter of a
   second before you closed the app could be lost.

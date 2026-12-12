@@ -296,6 +296,7 @@
  "Rule yes or no": "Règle : oui ou non",
  "Smart playlist name": "Nom de la playlist intelligente",
  "Smart playlists were saved by a newer Album Builder. They are not shown, and changes will not be saved until you update the app.": "Des playlists intelligentes ont été enregistrées par une version plus récente d'Album Builder. Elles ne sont pas affichées et les modifications ne seront pas enregistrées tant que vous n'aurez pas mis à jour l'application.",
+ "Playlists were saved by a newer Album Builder. They are not shown, and changes will not be saved until you update the app.": "Les playlists ont été enregistrées par une version plus récente d'Album Builder. Elles ne sont pas affichées et les modifications ne seront pas enregistrées tant que vous n'aurez pas mis à jour l'application.",
  "Song limit": "Limite de pistes",
  "This smart playlist can't be read by this version": "Cette version ne peut pas lire cette playlist intelligente",
  "Unreadable smart playlist": "Playlist intelligente illisible",

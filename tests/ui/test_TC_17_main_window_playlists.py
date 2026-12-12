@@ -227,6 +227,28 @@ def test_corrupt_file_shows_toast_clean_does_not(
     assert toasts == []
 
 
+# Spec: TC-17-26 - a newer app's file gets the "update the app" toast, not the
+# corrupt-file one (MUSI-0410).
+def test_newer_file_shows_read_only_toast(
+    qtbot, tmp_path: Path, tracks_dir: Path, monkeypatch,
+) -> None:
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    toasts: list[str] = []
+    monkeypatch.setattr(Toast, "show_message", lambda self, msg: toasts.append(msg))
+
+    newer = tmp_path / STATE_DIR / PLAYLISTS_FILE
+    newer.parent.mkdir(parents=True, exist_ok=True)
+    newer.write_text('{"schema_version": 999, "playlists": []}')
+
+    win = MainWindow(AlbumStore(tmp_path / "Albums"), LibraryWatcher(tracks_dir),
+                     AppState(), tmp_path)
+    qtbot.addWidget(win)
+    assert win._playlist_store.read_only is True
+    assert len(toasts) == 1
+    assert "newer Album Builder" in toasts[0]
+    assert "corrupt.bak" not in toasts[0]
+
+
 # Spec: TC-17-29
 def test_playlist_queue_independence(main_window, monkeypatch) -> None:
     win = main_window

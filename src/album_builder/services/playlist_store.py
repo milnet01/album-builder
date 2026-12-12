@@ -5,7 +5,9 @@ through a `DebouncedWriter` keyed `"playlists"` (the `AlbumStore` pattern adapte
 to one catalogue file). Playlists are user data, so a corrupt file is never
 silently overwritten: the load raises, `__init__` degrades to an empty catalogue
 with `load_failed = True`, and the first save renames the bad file to
-`playlists.json.corrupt.bak` before writing (Spec 17 §Startup degradation).
+`playlists.json.corrupt.bak` before writing. A file from a newer app sets
+`read_only = True` instead, and nothing is ever written (Spec 17 §Startup
+degradation).
 """
 
 from __future__ import annotations
@@ -43,10 +45,16 @@ class PlaylistStore(QObject):
         self._root = Path(project_root)
         self._writer = DebouncedWriter(parent=self)
         self._corrupt_backed_up = False
+        self.read_only = False
+        self.load_failed = False
         try:
             self._playlists = load_playlists(self._root)
-            self.load_failed = False
-        except (json.JSONDecodeError, UnreadableSchemaError, SchemaTooNewError, OSError) as exc:
+        except SchemaTooNewError as exc:
+            # A newer app's file is valid data: work in memory, never write it.
+            logger.warning("playlists.json is from a newer app (%s); not saving", exc)
+            self._playlists = []
+            self.read_only = True
+        except (json.JSONDecodeError, UnreadableSchemaError, OSError) as exc:
             # Never overwrite user data on a bad read: start empty in memory,
             # leave the file untouched, and flag it so MainWindow can toast.
             logger.warning("playlists.json unreadable (%s); starting empty catalogue", exc)
@@ -106,7 +114,8 @@ class PlaylistStore(QObject):
         return pl
 
     def _commit(self) -> None:
-        self._writer.schedule(_SAVE_KEY, self._do_save)
+        if not self.read_only:
+            self._writer.schedule(_SAVE_KEY, self._do_save)
         self.changed.emit(self._playlists)
 
     def _do_save(self) -> None:

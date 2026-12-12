@@ -349,6 +349,11 @@ class MainWindow(QMainWindow):
                 "playlists.json was unreadable; started an empty list. "
                 "Your original file is preserved as playlists.json.corrupt.bak."
             ))
+        elif self._playlist_store.read_only:
+            self._show_toast(tr(
+                "Playlists were saved by a newer Album Builder. "
+                "They are not shown, and changes will not be saved until you update the app."
+            ))
         # Spec 29 §4.1: the same for play_history.json, and a newer app's file.
         if self._play_history.load_failed:
             self._show_toast(tr(

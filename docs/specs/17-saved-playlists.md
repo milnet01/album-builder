@@ -1,6 +1,6 @@
 # 17 — Saved playlists (persistence + ui)
 
-**Status:** Implemented (Phase D of the music-player epic) · **Last updated:** 2026-11-18 · **Depends on:** 00, 01, 02, 03, 10, 11, 14, 15, 16 · **Blocks:** music-player Phases E-G
+**Status:** Implemented (Phase D of the music-player epic) · **Last updated:** 2026-12-12 · **Depends on:** 00, 01, 02, 03, 10, 11, 14, 15, 16 · **Blocks:** music-player Phases E-G
 
 > **Cold-eyes loop log (2026-07-03):** 7 loops, 2 independent reviewers per loop
 > (accuracy/conflicts + completeness/testability lenses), briefed cold every pass
@@ -458,7 +458,7 @@ modal loop):
   and overwrites; safe only for cosmetic window state).
 - **Startup degradation (never lose user data):** `PlaylistStore.__init__` wraps
   the `load_playlists` call in a `try/except` catching
-  `(json.JSONDecodeError, UnreadableSchemaError, SchemaTooNewError, OSError)`; on any
+  `(json.JSONDecodeError, UnreadableSchemaError, OSError)`; on any
   of them it logs a warning, starts with an **empty in-memory catalogue** without
   writing, and sets `self.load_failed = True` (a clean or absent file leaves it
   `False`). The unreadable file is **never silently destroyed**: while `load_failed`
@@ -467,7 +467,11 @@ modal loop):
   new catalogue, so a hand-fixable original is always recoverable. Right after
   constructing the store, `MainWindow` checks `store.load_failed` and, if set, shows
   a `Toast` warning the file was unreadable and kept as `.corrupt.bak` - that flag is
-  what lets it tell a corrupt file from a legitimately empty catalogue. The app stays
+  what lets it tell a corrupt file from a legitimately empty catalogue. A
+  `SchemaTooNewError` instead sets `self.read_only = True` (`load_failed` stays
+  `False`): the store starts empty and works in memory, but never renames or
+  writes the file, and `MainWindow` shows an "update the app" `Toast`
+  (the `PlayHistory` model, Spec 29). The app stays
   launchable on a bad file and no playlist data is destroyed.
 
 ## UI surface
@@ -538,7 +542,8 @@ Player tab
 | Add the same track twice | Both entries kept (position is identity). |
 | Up/Down at the list ends | No-op (buttons disabled at first/last). |
 | `playlists.json` absent at startup | Empty catalogue; first create writes the file. |
-| `playlists.json` corrupt or newer `schema_version` at startup | `load_playlists` raises the raw `SchemaTooNewError` / `UnreadableSchemaError` / `JSONDecodeError`; `PlaylistStore.__init__` catches it, starts empty, sets `load_failed = True`, does not overwrite the file, and `MainWindow` reads `load_failed` and shows a `Toast` (raise-not-reset like `album_io`, but propagating raw errors rather than `album_io`'s `AlbumDirCorrupt` wrap; not `state_io`'s swallow-and-reset). |
+| `playlists.json` newer `schema_version` at startup | `PlaylistStore.__init__` catches `SchemaTooNewError`, starts empty, sets `read_only = True`, never writes the file, and `MainWindow` shows an "update the app" `Toast`. |
+| `playlists.json` corrupt at startup | `load_playlists` raises the raw `UnreadableSchemaError` / `JSONDecodeError`; `PlaylistStore.__init__` catches it, starts empty, sets `load_failed = True`, does not overwrite the file, and `MainWindow` reads `load_failed` and shows a `Toast` (raise-not-reset like `album_io`, but propagating raw errors rather than `album_io`'s `AlbumDirCorrupt` wrap; not `state_io`'s swallow-and-reset). |
 | Unknown playlist id passed to a store mutation | `KeyError` (fail-fast; the UI never originates one - it only forwards ids it received). |
 | A track removed from `Library` while in a playlist | Entry retained + shown "(missing)"; skipped on Play; re-resolves if the file returns. |
 
@@ -657,14 +662,16 @@ tests build real widgets under the offscreen QPA and monkeypatch
   prior name.
 - **TC-17-26** - Startup degradation: `PlaylistStore(project_root)` on a
   `playlists.json` that is corrupt (bad JSON or bytes that are not UTF-8), a
-  top-level non-object (`[]`), too-new
-  (`schema_version`), or unreadable (`OSError`) does not raise out of `__init__`;
+  top-level non-object (`[]`), or unreadable (`OSError`) does not raise out of `__init__`;
   `playlists()` is `[]`, `load_failed` is `True`, and the on-disk file is left
   byte-for-byte unchanged at construction. On a clean or absent file `load_failed` is
   `False`. The first mutation while `load_failed` is `True` renames the original to
   `playlists.json.corrupt.bak` before writing the new catalogue (the original bytes
   survive). MainWindow construction over a corrupt file shows a `Toast` (driven by
-  `load_failed`) and does not over a clean file.
+  `load_failed`) and does not over a clean file. A too-new `schema_version` sets
+  `read_only` (not `load_failed`); a later mutation changes `playlists()` but leaves
+  the file byte-for-byte unchanged and writes no `.corrupt.bak`, and MainWindow
+  shows the "newer Album Builder" `Toast`.
 - **TC-17-27** - `PlaylistsPane` selection survives a re-render: select playlist B,
   then call `set_playlists` with a mutated/reordered list still containing B;
   `current_playlist_id()` still returns B and its tracks stay rendered (an
