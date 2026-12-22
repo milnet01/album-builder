@@ -232,7 +232,7 @@ Spec 03 owns the *meaning* of `current_album_id` (album switcher state); Spec 06
   "mini_player": {
     "active": false,
     "on_top": true,
-    "width": 420,
+    "width": 560,
     "x": null,
     "y": null
   },
@@ -270,7 +270,7 @@ Spec 03 owns the *meaning* of `current_album_id` (album switcher state); Spec 06
 | `last_tab` | string | `"builder"` or `"player"` |
 | `playback.position_seconds` | number | `>= 0`, one decimal place on write |
 | `mini_player.active` / `mini_player.on_top` | bool | the mini player was showing at close / its pin is on |
-| `mini_player.width` | int | `>= 360` (clamped on load) |
+| `mini_player.width` | int | `>= 560` (clamped on load) |
 | `mini_player.x` / `mini_player.y` | int \| null | both or neither; `null` lets the compositor place it |
 | `playback.shuffle` | bool | |
 | `playback.repeat` | string | `"off"`, `"one"` or `"all"` |

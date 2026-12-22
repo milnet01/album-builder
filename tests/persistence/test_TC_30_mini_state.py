@@ -15,7 +15,7 @@ from album_builder.persistence.state_io import (
     save_state,
 )
 
-_VALID = {"active": True, "on_top": False, "width": 500, "x": 30, "y": 40}
+_VALID = {"active": True, "on_top": False, "width": 640, "x": 30, "y": 40}
 _WINDOW = {"width": 1200, "height": 800, "x": 10, "y": 20}
 
 
@@ -27,11 +27,11 @@ def _write(root: Path, mini: object) -> None:
 
 # Spec: TC-30-01
 def test_round_trip(tmp_path: Path) -> None:
-    state = AppState(mini_player=MiniPlayerState(active=True, on_top=False, width=512, x=-5, y=7))
+    state = AppState(mini_player=MiniPlayerState(active=True, on_top=False, width=612, x=-5, y=7))
     save_state(tmp_path, state)
     assert load_state(tmp_path) == state
     raw = json.loads((tmp_path / ".album-builder" / "state.json").read_text())
-    assert raw["mini_player"] == {"active": True, "on_top": False, "width": 512, "x": -5, "y": 7}
+    assert raw["mini_player"] == {"active": True, "on_top": False, "width": 612, "x": -5, "y": 7}
 
 
 # Spec: TC-30-01
@@ -41,7 +41,7 @@ def test_missing_key_loads_defaults(tmp_path: Path) -> None:
     path.write_text(json.dumps({"schema_version": 1}))
     assert load_state(tmp_path).mini_player == MiniPlayerState()
     assert MiniPlayerState() == MiniPlayerState(
-        active=False, on_top=True, width=420, x=None, y=None,
+        active=False, on_top=True, width=560, x=None, y=None,
     )
 
 
@@ -51,9 +51,9 @@ def test_missing_key_loads_defaults(tmp_path: Path) -> None:
     [
         ({"active": "yes"}, {"active": False}),
         ({"on_top": 1}, {"on_top": True}),
-        ({"width": "wide"}, {"width": 420}),
-        ({"width": True}, {"width": 420}),
-        ({"width": 200}, {"width": 360}),
+        ({"width": "wide"}, {"width": 560}),
+        ({"width": True}, {"width": 560}),
+        ({"width": 200}, {"width": 560}),
         ({"x": None}, {"x": None, "y": None}),
         ({"y": "top"}, {"x": None, "y": None}),
         ({"x": 1.5}, {"x": None, "y": None}),

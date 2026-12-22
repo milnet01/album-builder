@@ -104,13 +104,13 @@ def test_position(qtbot, tracks_dir: Path, tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
     monkeypatch.setattr(QApplication, "quit", staticmethod(lambda: None))
     fake = FakePlacement(answers=[(50, 60), None, (70, 80)])
-    state = AppState(mini_player=MiniPlayerState(width=500))
+    state = AppState(mini_player=MiniPlayerState(width=640))
     win = make_window(qtbot, tracks_dir, tmp_path, state, fake)
     win.show_initial()
 
     win.enter_mini()
     assert fake.applied[-1][:2] == (None, None)
-    assert win._mini.width() == 500
+    assert win._mini.width() == 640
 
     win.leave_mini()  # reads (50, 60)
     saved = load_state(tmp_path).mini_player

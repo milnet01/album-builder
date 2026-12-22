@@ -106,3 +106,14 @@ def test_active_surface(qtbot, tracks_dir: Path, tmp_path: Path, monkeypatch) ->
     raised.clear()
     win._raise_active()
     assert raised == [win]
+
+
+# Spec: TC-30-14
+def test_mini_follows_the_theme(win: MainWindow) -> None:
+    from album_builder.ui.theme import THEMES
+
+    assert win.styleSheet()
+    assert win._mini.styleSheet() == win.styleSheet()
+    other = next(t for t in THEMES if t != win._current_theme)
+    win._apply_theme(other, persist=False)
+    assert win._mini.styleSheet() == win.styleSheet()

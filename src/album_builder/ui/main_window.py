@@ -645,6 +645,8 @@ class MainWindow(QMainWindow):
     def _apply_theme(self, theme_id: str, *, persist: bool) -> None:
         palette = palette_for(theme_id)
         self.setStyleSheet(qt_stylesheet(palette))
+        # The mini player has no parent (Spec 30 §4.2), so it inherits nothing.
+        self._mini.setStyleSheet(self.styleSheet())
         # Refresh the imperative-styled widgets (the rest follow the QSS swap).
         # Spec 18: both now-playing surfaces' lyrics panels, not just curation's.
         for panel in self._lyrics_panels:

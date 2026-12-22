@@ -11,6 +11,7 @@ from PyQt6.QtGui import QColor, QImage
 
 from album_builder.domain.library import Library
 from album_builder.domain.track import Track
+from album_builder.persistence.state_io import MINI_MIN_WIDTH
 from album_builder.services.play_history import PlayHistory
 from album_builder.services.playback_controller import PlaybackController
 from album_builder.services.player import Player
@@ -138,3 +139,16 @@ def test_heart(rig, monkeypatch) -> None:
     real(rig.one, False)
     assert not heart.isChecked()
     assert calls == []
+
+
+# Spec: TC-30-13
+def test_fits_at_the_width_floor(rig, qtbot) -> None:
+    mini = rig.mini
+    mini.set_track(rig.one)
+    mini.show()
+    mini.resize(MINI_MIN_WIDTH, mini.height())
+    qtbot.waitUntil(lambda: mini.width() == MINI_MIN_WIDTH, timeout=2000)
+    # Back / Play / Next get their full width, and the title column has room
+    # to read (measured 2026-12-22: 15 px at the old 360 floor).
+    assert mini.controls.width() >= mini.controls.sizeHint().width()
+    assert mini.title_label.width() >= 100

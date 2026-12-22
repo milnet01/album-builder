@@ -49,7 +49,7 @@ A new optional object, no schema bump (as Spec 26 §14):
 "mini_player": {
   "active": false,
   "on_top": true,
-  "width": 420,
+  "width": 560,
   "x": null,
   "y": null
 }
@@ -59,7 +59,7 @@ A new optional object, no schema bump (as Spec 26 §14):
 |---|---|---|---|
 | `mini_player.active` | bool | the mini player was showing at close | `false` |
 | `mini_player.on_top` | bool | the pin is on | `true` |
-| `mini_player.width` | int | `>= 360`, clamped on load | `420` |
+| `mini_player.width` | int | `>= 560`, clamped on load | `560` |
 | `mini_player.x` / `mini_player.y` | int \| null | both or neither; `null` lets the compositor place it | both `null` |
 
 Each field heals alone, as `_coerce_window` does. An `x` without a `y` (or the reverse) loads as both `null`.
@@ -70,7 +70,7 @@ Each field heals alone, as `_coerce_window` does. An `x` without a `y` (or the r
 class MiniPlayerState:
     active: bool = False
     on_top: bool = True
-    width: int = 420
+    width: int = 560
     x: int | None = None
     y: int | None = None
 
@@ -137,7 +137,7 @@ Each *Test:* names the rule its fixture isolates.
   *Test:* `tests/persistence/test_TC_30_mini_state.py::test_round_trip`.
   *Breaks when:* a field is not written, or a v1 file without `mini_player` fails to load.
 
-- **INV-2** (TC-30-02) — A bad `mini_player` field heals alone: non-bool `active` or `on_top`, non-int or bool `width`, a `width` under 360 (clamped), an `x` without a `y`. The other fields of `mini_player` and of `window` still load.
+- **INV-2** (TC-30-02) — A bad `mini_player` field heals alone: non-bool `active` or `on_top`, non-int or bool `width`, a `width` under 560 (clamped), an `x` without a `y`. The other fields of `mini_player` and of `window` still load.
   *Test:* `tests/persistence/test_TC_30_mini_state.py::test_field_heal`, one case per bad value, each beside valid fields asserted unchanged (isolates per-field healing from whole-object failure).
   *Breaks when:* one bad field resets the object, or a lone `x` is kept.
 
@@ -181,6 +181,14 @@ Each *Test:* names the rule its fixture isolates.
   *Test:* `tests/ui/test_TC_30_mini_swap.py::test_active_surface`.
   *Breaks when:* the tray un-hides the full window behind the mini player, showing both.
 
+- **INV-13** (TC-30-13) — At the 560 px width floor, Back / Play / Next get their full width and the title column is at least 100 px wide. The fixed-width controls alone take about 430 px.
+  *Test:* `tests/ui/test_TC_30_mini_controls.py::test_fits_at_the_width_floor`.
+  *Breaks when:* a control is added or widened without raising the floor, so the title or the buttons are cut.
+
+- **INV-14** (TC-30-14) — The mini player carries `MainWindow`'s style sheet, and follows a theme change. It has no parent, so it inherits nothing.
+  *Test:* `tests/ui/test_TC_30_mini_swap.py::test_mini_follows_the_theme`.
+  *Breaks when:* the mini player shows in the system's colours instead of the app's theme.
+
 ## 6. Failure modes
 
 - **KWin does not answer** (wedged, or the script fails): `apply` gives up after its timeout; the window shows where the compositor puts it and may not stay on top. `read_position` returns `None`; the saved spot stays.
@@ -192,8 +200,8 @@ Each *Test:* names the rule its fixture isolates.
 ## 7. Tests
 
 - `tests/persistence/test_TC_30_mini_state.py` — INV-1, INV-2.
-- `tests/ui/test_TC_30_mini_swap.py` — INV-3, INV-12.
-- `tests/ui/test_TC_30_mini_controls.py` — INV-4, INV-5, INV-6.
+- `tests/ui/test_TC_30_mini_swap.py` — INV-3, INV-12, INV-14.
+- `tests/ui/test_TC_30_mini_controls.py` — INV-4, INV-5, INV-6, INV-13.
 - `tests/ui/test_TC_30_mini_session.py` — INV-7, INV-8, INV-9.
 - `tests/services/test_TC_30_window_placement.py` — INV-10, INV-11.
 
@@ -228,7 +236,9 @@ Each is written and seen failing before its code. All UI tests run offscreen wit
 | INV-10 (TC-30-10) | `tests/services/test_TC_30_window_placement.py::test_choice` |
 | INV-11 (TC-30-11) | `tests/services/test_TC_30_window_placement.py::test_script_values` |
 | INV-12 (TC-30-12) | `tests/ui/test_TC_30_mini_swap.py::test_active_surface` |
-| Layout fits at 360 px in every language (§4.2) | nothing; checked by eye in English and one right-to-left language |
+| INV-13 (TC-30-13) | `tests/ui/test_TC_30_mini_controls.py::test_fits_at_the_width_floor` (offscreen style; a wider native style is checked by eye) |
+| INV-14 (TC-30-14) | `tests/ui/test_TC_30_mini_swap.py::test_mini_follows_the_theme` |
+| Layout reads well at 560 px in every language (§4.2) | nothing; checked by eye in English and one right-to-left language |
 
 ## 11. Cross-doc impact
 

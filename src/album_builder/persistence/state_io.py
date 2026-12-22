@@ -46,8 +46,8 @@ class WindowState:
 
 
 # Spec 30 §4.1: the mini player's width floor and default.
-MINI_MIN_WIDTH = 360
-MINI_DEFAULT_WIDTH = 420
+MINI_MIN_WIDTH = 560
+MINI_DEFAULT_WIDTH = 560
 
 
 @dataclass
