@@ -110,6 +110,13 @@ SPLITTER_RATIO_TOTAL = 13
 # at most this much of the listening position. Read at each timer start.
 POSITION_SAVE_INTERVAL_MS = 10_000
 
+# A full window smaller than this is a mistake, never the user's size.
+MIN_WINDOW_WIDTH = 400
+MIN_WINDOW_HEIGHT = 300
+# How often the app takes its size back from another program per show: enough
+# to outlast a window script that reapplies its own, without fighting forever.
+MAX_UNSQUASH = 10
+
 
 def _redact_home(value: object) -> str:
     """Replace `$HOME` occurrences in `str(value)` with a literal `~`.
@@ -177,6 +184,7 @@ class MainWindow(QMainWindow):
         # _note_normal_geometry.
         self._normal_geometry: QRect | None = None
         self._prev_normal_geometry: QRect | None = None
+        self._unsquash_count = 0
         self._store = store
         self._library_watcher = library_watcher
         self._state = state
@@ -191,7 +199,10 @@ class MainWindow(QMainWindow):
         # doesn't make the app unusable.
         # Then keep it on the screen: a size saved on a bigger monitor would
         # otherwise push the menu and tabs off the edge (MUSI-0381).
-        width, height = max(400, state.window.width), max(300, state.window.height)
+        width, height = (
+            max(MIN_WINDOW_WIDTH, state.window.width),
+            max(MIN_WINDOW_HEIGHT, state.window.height),
+        )
         screen = QGuiApplication.primaryScreen()
         if screen is not None:
             self.setGeometry(fit_to_screen(
@@ -1806,6 +1817,7 @@ class MainWindow(QMainWindow):
 
     def showEvent(self, e) -> None:
         super().showEvent(e)
+        self._unsquash_count = 0
         # L8-H1: apply the restored splitter ratios now that the splitter
         # has its real width. Reapply only once per session — re-shows
         # (minimise->restore) shouldn't re-clamp to the construction-time
@@ -1819,8 +1831,26 @@ class MainWindow(QMainWindow):
         # Bottom-of-window banner; sits above the bottom edge.
         if hasattr(self, "_toast"):
             self._toast.setGeometry(20, self.height() - 60, self.width() - 40, 40)
-        self._note_normal_geometry()
+        if self._is_squashed():
+            QTimer.singleShot(0, self._unsquash)
+        else:
+            self._note_normal_geometry()
         self._state_save_timer.start()
+
+    def _is_squashed(self) -> bool:
+        """Whether something outside the app made the window unusably small.
+
+        A desktop window script can skip the minimum size. Perch gave the full
+        window the mini player's size on the swap back (Spec 30 INV-16)."""
+        return self.width() < MIN_WINDOW_WIDTH or self.height() < MIN_WINDOW_HEIGHT
+
+    def _unsquash(self) -> None:
+        """Go back to the last usable size."""
+        if (not self._is_squashed() or self._normal_geometry is None
+                or self._unsquash_count >= MAX_UNSQUASH):
+            return
+        self._unsquash_count += 1
+        self.resize(self._normal_geometry.size())
 
     def changeEvent(self, e) -> None:
         super().changeEvent(e)
@@ -1963,7 +1993,12 @@ class MainWindow(QMainWindow):
         # Spec 26: a maximised window keeps the size it returns to when
         # un-maximised, not the full-screen size.
         maximized = self.isMaximized()
-        geom = self._saved_normal_geometry() if maximized else self.geometry()
+        if maximized:
+            geom = self._saved_normal_geometry()
+        elif self._is_squashed() and self._normal_geometry is not None:
+            geom = self._normal_geometry
+        else:
+            geom = self.geometry()
         self._state.window = WindowState(
             width=geom.width(), height=geom.height(),
             x=geom.x() if maximized else self.x(),

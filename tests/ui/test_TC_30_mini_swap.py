@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import QSystemTrayIcon
 
 import album_builder.ui.main_window as main_window_mod
 import album_builder.ui.tray as tray_mod
-from album_builder.persistence.state_io import AppState
+from album_builder.persistence.state_io import AppState, load_state
 from album_builder.services.album_store import AlbumStore
 from album_builder.services.library_watcher import LibraryWatcher
 from album_builder.ui.main_window import MainWindow
@@ -118,6 +118,36 @@ def test_help_lists_the_shortcut(win: MainWindow, monkeypatch) -> None:
     )
     win._show_help()
     assert SWAP_SHORTCUT in shown[0]
+
+
+# Spec: TC-30-16
+def test_a_squashed_full_window_recovers_and_is_not_saved(
+    win: MainWindow, qtbot, tmp_path: Path, monkeypatch,
+) -> None:
+    win.enter_mini()
+    win.leave_mini()
+    qtbot.waitUntil(win.isVisible, timeout=2000)
+    full = win.size()
+    squashed_heights: list[int] = []
+    saved_heights: list[int] = []
+    recover = win._unsquash
+
+    def save_while_squashed_then_recover() -> None:
+        squashed_heights.append(win.height())
+        win._save_state_now()
+        saved_heights.append(load_state(tmp_path).window.height)
+        recover()
+
+    monkeypatch.setattr(win, "_unsquash", save_while_squashed_then_recover)
+    # Another program's window script goes past the minimum size, and does it
+    # again when the app corrects it. The QWindow skips the widget's minimum.
+    for times in (1, 2, 3):
+        win.windowHandle().resize(full.width(), 80)
+        qtbot.waitUntil(
+            lambda n=times: len(saved_heights) == n and win.size() == full, timeout=2000,
+        )
+    assert max(squashed_heights) < full.height()
+    assert saved_heights == [full.height()] * 3
 
 
 # Spec: TC-30-12

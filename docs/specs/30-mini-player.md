@@ -193,6 +193,10 @@ Each *Test:* names the rule its fixture isolates.
   *Test:* `tests/services/test_TC_30_window_placement.py::test_a_reused_script_id_still_runs_the_new_script`.
   *Breaks when:* a script is run by its id, so a pin click soon after another changes nothing.
 
+- **INV-16** (TC-30-16) — A full window that another program makes smaller than `MIN_WINDOW_WIDTH` × `MIN_WINDOW_HEIGHT` returns to its last usable size, and the small size is never saved. It tries at most `MAX_UNSQUASH` times per show.
+  *Test:* `tests/ui/test_TC_30_mini_swap.py::test_a_squashed_full_window_recovers_and_is_not_saved`.
+  *Breaks when:* a desktop window script gives the full window the mini player's size on the swap back.
+
 ## 6. Failure modes
 
 - **KWin does not answer** (wedged, or the script fails): `apply` gives up after its timeout; the window shows where the compositor puts it and may not stay on top. `read_position` returns `None`; the saved spot stays.
@@ -204,7 +208,7 @@ Each *Test:* names the rule its fixture isolates.
 ## 7. Tests
 
 - `tests/persistence/test_TC_30_mini_state.py` — INV-1, INV-2.
-- `tests/ui/test_TC_30_mini_swap.py` — INV-3, INV-12, INV-14.
+- `tests/ui/test_TC_30_mini_swap.py` — INV-3, INV-12, INV-14, INV-16.
 - `tests/ui/test_TC_30_mini_controls.py` — INV-4, INV-5, INV-6, INV-13.
 - `tests/ui/test_TC_30_mini_session.py` — INV-7, INV-8, INV-9.
 - `tests/services/test_TC_30_window_placement.py` — INV-10, INV-11, INV-15.
@@ -243,6 +247,7 @@ Each is written and seen failing before its code. All UI tests run offscreen wit
 | INV-13 (TC-30-13) | `tests/ui/test_TC_30_mini_controls.py::test_fits_at_the_width_floor` (offscreen style; a wider native style is checked by eye) |
 | INV-14 (TC-30-14) | `tests/ui/test_TC_30_mini_swap.py::test_mini_follows_the_theme` |
 | INV-15 (TC-30-15) | `tests/services/test_TC_30_window_placement.py::test_a_reused_script_id_still_runs_the_new_script` with a fake KWin |
+| INV-16 (TC-30-16) | `tests/ui/test_TC_30_mini_swap.py::test_a_squashed_full_window_recovers_and_is_not_saved`; the KWin case by hand in a private session |
 | Layout reads well at 560 px in every language (§4.2) | nothing; checked by eye in English and one right-to-left language |
 
 ## 11. Cross-doc impact
