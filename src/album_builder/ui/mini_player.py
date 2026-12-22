@@ -93,6 +93,7 @@ class MiniPlayer(QWidget):
         self.heart.toggled.connect(self._on_heart_toggled)
 
         self.pin = _button(Glyphs.PIN, tr("Keep on top"))
+        self.pin.setObjectName("MiniPin")  # the theme fills it while it is on
         self.pin.setCheckable(True)
         self.pin.setChecked(True)
         self.pin.toggled.connect(self.on_top_toggled)

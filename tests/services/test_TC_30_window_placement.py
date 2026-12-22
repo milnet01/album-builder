@@ -1,9 +1,10 @@
 """Spec 30 §4.4 - which placement runs, and what reaches a KWin script
-(TC-30-10, TC-30-11). No test here touches the real desktop or KWin."""
+(TC-30-10, TC-30-11, TC-30-15). No test here touches the real desktop or KWin."""
 
 from __future__ import annotations
 
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -89,3 +90,47 @@ def test_bad_value_writes_no_script(tmp_path, monkeypatch) -> None:
     placement.apply(object(), x="0); evil(); //", y=1, on_top=True)  # type: ignore[arg-type]
     placement.wait_idle()
     assert ran == [] and made == []
+
+
+class _KWinReusingIds:
+    """KWin's script list: an id is the list's length at load time, so an
+    unload lets a new script take the id of one still loaded."""
+
+    def __init__(self) -> None:
+        self.loaded: list[dict] = []
+        self.ran: list[str] = []
+
+    def _run_one(self, script: dict) -> None:
+        if not script["done"]:
+            script["done"] = True
+            self.ran.append(script["js"])
+
+    def __call__(self, cmd, **_k):
+        method, args = cmd[6], [a.removeprefix("string:") for a in cmd[7:]]
+        out = b""
+        if method.endswith("Scripting.loadScript"):
+            number = len(self.loaded)
+            self.loaded.append({"id": number, "name": args[1], "done": False,
+                                "js": Path(args[0]).read_text(encoding="utf-8")})
+            out = f"   int32 {number}".encode()
+        elif method.endswith("unloadScript"):
+            self.loaded = [s for s in self.loaded if s["name"] != args[0]]
+        elif method.endswith("Script.run"):
+            self._run_one(next(s for s in self.loaded if cmd[5].endswith(f"Script{s['id']}")))
+        elif method.endswith("Scripting.start"):
+            for script in self.loaded:
+                self._run_one(script)
+        return subprocess.CompletedProcess(cmd, 0, out, b"")
+
+
+# Spec: TC-30-15
+def test_a_reused_script_id_still_runs_the_new_script() -> None:
+    kwin = _KWinReusingIds()
+    placement = wp.KWinPlacement(run=kwin)
+    kwin.loaded = [
+        {"id": 0, "name": "first", "done": True, "js": ""},
+        {"id": 1, "name": "second", "done": True, "js": ""},
+    ]
+    del kwin.loaded[0]  # the next load is given id 1 again
+    placement._run_script("the new script", lambda: None)
+    assert kwin.ran == ["the new script"]

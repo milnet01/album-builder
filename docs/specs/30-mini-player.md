@@ -120,7 +120,7 @@ def placement_for(app: QGuiApplication) -> Placement: ...
 `placement_for` picks one of three:
 
 - **Qt** — any platform but `wayland` (`QGuiApplication.platformName()`). `apply` sets `WindowStaysOnTopHint` and calls `move()`; `read_position` returns `window.x(), window.y()`. Windows and X11.
-- **KWin** — `wayland` with the `org.kde.KWin` service on the session bus. `apply` loads a one-shot KWin script that finds the window by PID and caption and sets `keepAbove` and, when both are given, `frameGeometry`'s x and y, clamped to the screen. It runs 300 ms after the window first shows. `read_position` loads a script that `print`s the frame behind a unique marker and polls the user journal for up to 1.5 s. Each script stays loaded until its answer is in, or 3 s for a move. Every call passes `--reply-timeout` to `dbus-send`. The details are the know-how note's.
+- **KWin** — `wayland` with the `org.kde.KWin` service on the session bus. `apply` loads a one-shot KWin script that finds the window by PID and caption and sets `keepAbove` and, when both are given, `frameGeometry`'s x and y, clamped to the screen. It runs 300 ms after the window first shows. `read_position` loads a script that `print`s the frame behind a unique marker and polls the user journal for up to 1.5 s. Each script is started with `Scripting.start`, never by its id, because KWin reuses the id of a script still loaded. It stays loaded until its answer is in, or 3 s for a move. Every call passes `--reply-timeout` to `dbus-send`. The details are the know-how note's.
 - **None** — any other Wayland desktop. `supported` is false, `apply` does nothing, `read_position` returns `None`.
 
 `fit_to_screen` moves from `ui/window_util.py` into this module, which re-exports it there, because `services/` may not import `ui/`.
@@ -161,8 +161,8 @@ Each *Test:* names the rule its fixture isolates.
   *Test:* `tests/ui/test_TC_30_mini_session.py::test_close_and_relaunch`, with a spy on `schedule_daily` (isolates the update-check move from the swap).
   *Breaks when:* close drops the flag, launch flashes the full window, or the update check never runs.
 
-- **INV-8** (TC-30-08) — The pin's state is saved to `mini_player.on_top` and passed to `Placement.apply` on every show; with `Placement.supported` false the pin is hidden.
-  *Test:* `tests/ui/test_TC_30_mini_session.py::test_pin`, with a fake `Placement`.
+- **INV-8** (TC-30-08) — The pin's state is saved to `mini_player.on_top` and passed to `Placement.apply` on every show; with `Placement.supported` false the pin is hidden. The pin is filled with the theme's accent while it is on.
+  *Test:* `tests/ui/test_TC_30_mini_session.py::test_pin`, with a fake `Placement`, and `::test_pin_looks_different_when_on`.
   *Breaks when:* the pin changes nothing, or shows where it cannot work.
 
 - **INV-9** (TC-30-09) — `read_position`'s answer is saved as `mini_player.x/y` on leave and on close; `None` keeps the previous values; the next show passes them to `apply`.
@@ -189,6 +189,10 @@ Each *Test:* names the rule its fixture isolates.
   *Test:* `tests/ui/test_TC_30_mini_swap.py::test_mini_follows_the_theme`.
   *Breaks when:* the mini player shows in the system's colours instead of the app's theme.
 
+- **INV-15** (TC-30-15) — A KWin script runs even when KWin gives it the id of a script still loaded.
+  *Test:* `tests/services/test_TC_30_window_placement.py::test_a_reused_script_id_still_runs_the_new_script`.
+  *Breaks when:* a script is run by its id, so a pin click soon after another changes nothing.
+
 ## 6. Failure modes
 
 - **KWin does not answer** (wedged, or the script fails): `apply` gives up after its timeout; the window shows where the compositor puts it and may not stay on top. `read_position` returns `None`; the saved spot stays.
@@ -203,7 +207,7 @@ Each *Test:* names the rule its fixture isolates.
 - `tests/ui/test_TC_30_mini_swap.py` — INV-3, INV-12, INV-14.
 - `tests/ui/test_TC_30_mini_controls.py` — INV-4, INV-5, INV-6, INV-13.
 - `tests/ui/test_TC_30_mini_session.py` — INV-7, INV-8, INV-9.
-- `tests/services/test_TC_30_window_placement.py` — INV-10, INV-11.
+- `tests/services/test_TC_30_window_placement.py` — INV-10, INV-11, INV-15.
 
 Each is written and seen failing before its code. All UI tests run offscreen with a fake `Placement`, so no test touches the real desktop or KWin. The real KWin path is checked by hand in a private `kwin_wayland --virtual` session (§10), and the Qt path on Windows over `ssh wintest`.
 
@@ -238,6 +242,7 @@ Each is written and seen failing before its code. All UI tests run offscreen wit
 | INV-12 (TC-30-12) | `tests/ui/test_TC_30_mini_swap.py::test_active_surface` |
 | INV-13 (TC-30-13) | `tests/ui/test_TC_30_mini_controls.py::test_fits_at_the_width_floor` (offscreen style; a wider native style is checked by eye) |
 | INV-14 (TC-30-14) | `tests/ui/test_TC_30_mini_swap.py::test_mini_follows_the_theme` |
+| INV-15 (TC-30-15) | `tests/services/test_TC_30_window_placement.py::test_a_reused_script_id_still_runs_the_new_script` with a fake KWin |
 | Layout reads well at 560 px in every language (§4.2) | nothing; checked by eye in English and one right-to-left language |
 
 ## 11. Cross-doc impact

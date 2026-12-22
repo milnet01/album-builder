@@ -269,11 +269,9 @@ class KWinPlacement:
             if found is None or int(found.group(1)) < 0:
                 logger.info("KWin would not load the mini player script")
                 return
-            # The script's own run() replies once it has run; start() only queues.
-            ran = self._call([f"/Scripting/Script{int(found.group(1))}",
-                              "org.kde.kwin.Script.run"])
-            if ran is None:
-                self._call(["/Scripting", "org.kde.kwin.Scripting.start"])
+            # start() runs every script that has not run yet. Never run one by
+            # its id: KWin gives a new script the id of one still loaded.
+            self._call(["/Scripting", "org.kde.kwin.Scripting.start"])
             while_loaded()
         except OSError as exc:
             logger.info("could not write the mini player script: %s", exc)

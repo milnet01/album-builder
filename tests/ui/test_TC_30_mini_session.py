@@ -99,6 +99,25 @@ def test_pin(qtbot, tracks_dir: Path, tmp_path: Path, monkeypatch) -> None:
     assert not other._mini.pin.isVisibleTo(other._mini)
 
 
+# Spec: TC-30-08
+def test_pin_looks_different_when_on(
+    qtbot, tracks_dir: Path, tmp_path: Path, monkeypatch,
+) -> None:
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    win = make_window(qtbot, tracks_dir, tmp_path, AppState(), FakePlacement())
+    win.show_initial()
+    win.enter_mini()
+    pin = win._mini.pin
+    pin.clearFocus()  # the focus ring must not be the only difference
+
+    def background():
+        return pin.grab().toImage().pixelColor(6, pin.height() // 2)
+
+    on = background()
+    pin.setChecked(False)
+    assert background() != on
+
+
 # Spec: TC-30-09
 def test_position(qtbot, tracks_dir: Path, tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))

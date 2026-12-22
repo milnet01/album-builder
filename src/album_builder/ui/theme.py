@@ -361,11 +361,13 @@ def qt_stylesheet(p: Palette) -> str:
         font-size: 14pt;
         padding: 4px 8px;
     }}
-    /* Spec 16 - active (checked) state for the shuffle/repeat toggles. The
+    /* Spec 16 - active (checked) state for the shuffle/repeat toggles and
+       the mini player's pin (Spec 30). The
        base QPushButton rule sets a background, so Qt's native checked look is
        invisible without this explicit rule. */
     QPushButton#TransportShuffle:checked,
-    QPushButton#TransportRepeat:checked {{
+    QPushButton#TransportRepeat:checked,
+    QPushButton#MiniPin:checked {{
         background-color: {p.accent_primary_1};
         color: {p.text_primary};
         border-color: {p.accent_primary_1};
