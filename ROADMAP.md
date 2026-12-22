@@ -1,6 +1,6 @@
 <!-- ants-roadmap-format: 1 -->
 <!-- Generated from the Ants Terminal roadmap store. Edit it with roadmap_log; hand edits are discarded by the next write. -->
-<!-- ants-roadmap-id-high-water: MUSI=410 -->
+<!-- ants-roadmap-id-high-water: MUSI=427 -->
 
 # Album Builder — Roadmap
 
@@ -529,6 +529,136 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   **Layman:** If you open your saved playlists with an older copy of the app after using a newer one, the older app can replace them with an empty list (the newer file is kept as a backup copy).
   Kind: fix.
   Source: readability-read-2026-12-03.
+
+- 📋 [MUSI-0411] **Mini player squeezes its title, buttons and progress bar below about 560 px.**
+  Measured 2026-12-22 offscreen on the demo library: at 360 and 420 px
+  (the floor and the default) the title column is 15 px wide, Next is
+  clipped and the progress bar is a dot; at 560 px it lays out. Fixed
+  widths alone sum to about 430 px. Spec 30 §10 says it fits at 360 px.
+  Blocks 1.3.0. Choice: raise the floor and default, or two rows.
+  Evidence: Scratchpad/Album_Builder/shots/sheet-mini2.png.
+  **Layman:** At its normal size the mini player cuts the song title to two letters and clips the Back/Play/Next buttons.
+  Kind: fix.
+  Source: in-session-2026-12-22 pre-release check.
+
+- 📋 [MUSI-0412] **Mini player ignores the app's theme.**
+  It is a top-level window with no parent, so MainWindow.setStyleSheet
+  never reaches it, and _apply_theme does not restyle it. Blocks 1.3.0.
+  **Layman:** The mini player shows in the plain system colours instead of the app's chosen theme.
+  Kind: fix.
+  Source: in-session-2026-12-22 pre-release check.
+
+- 📋 [MUSI-0413] **Hear the join between songs, and set the gap between them.**
+  Album sequencing tools have it: Sonoris DDP Creator "Adjust and
+  playback transitions between tracks with pre-roll." Gap saved per
+  album and listed in the report and M3U. Not gapless/crossfade (MP-7).
+  **Layman:** Play the last seconds of one song straight into the start of the next, and choose how much silence sits between them.
+  Kind: feature.
+  Source: user-request-2026-12-22 similar-apps survey.
+
+- 📋 [MUSI-0414] **Loudness report: flag a song much louder or quieter than the rest.**
+  Measure only (EBU R128 / peak), reusing the ReplayGain reader in
+  services/replaygain.py. Sonoris: "Loudness and peak measurement ...
+  according to the ITU-R BS.1770-2 / EBU R128." Shown in the album
+  view and the report.
+  **Layman:** Shows how loud each song is so one that stands out can be fixed before the album is shared.
+  Kind: feature.
+  Source: user-request-2026-12-22 similar-apps survey.
+
+- 📋 [MUSI-0415] **Release check before approval: cover size, audio format, missing lyrics, loudness.**
+  Bandcamp wants art "at least 1400x1400px" and lossless 16-bit 44.1 kHz
+  audio; DistroKid square art (not verified, page 403). Warnings, never
+  blocks. Pairs with the loudness report.
+  **Layman:** Before you approve an album, the app warns about anything a shop like Bandcamp would refuse.
+  Kind: feature.
+  Source: user-request-2026-12-22 similar-apps survey.
+
+- 📋 [MUSI-0416] **CD and vinyl length limits, with vinyl sides.**
+  HOFA CD-Burn & DDP: "The predefined maximum length of the vinyl
+  record is checked automatically." The target counter already counts
+  songs; this adds time. Sides show in the report.
+  **Layman:** Warns when the album is too long for a CD, or a vinyl side is too long, and lets you split songs into side A and side B.
+  Kind: feature.
+  Source: user-request-2026-12-22 similar-apps survey.
+
+- 📋 [MUSI-0417] **Lyric timing editor: tap to time a line, shift all lines.**
+  LRC editors (subtitletools.com): "set timestamp of current line",
+  "Shift timing of every lyric". Writes the .lrc through lrc_io.
+  **Layman:** Fix the automatic lyric timing by hand: tap a key as each line starts, or move every line earlier or later at once.
+  Kind: feature.
+  Source: user-request-2026-12-22 similar-apps survey.
+
+- 📋 [MUSI-0418] **Album credits and release codes in the report.**
+  Bandcamp credits fields; Sonoris "Add and edit ISRC, MCN and CD Text."
+  Stored in the album file, never in the song files' tags.
+  **Layman:** Add songwriters, performers, producers and release codes (ISRC, barcode) to an album, and print them in its report.
+  Kind: feature.
+  Source: user-request-2026-12-22 similar-apps survey.
+
+- 📋 [MUSI-0419] **Export a CUE sheet with the album.**
+  Sonoris: "Cue Sheet (cue) support." Beside the M3U. DDP images are
+  out of scope (large).
+  **Layman:** Approval also writes a CUE sheet, the track list a CD burner or pressing plant reads.
+  Kind: feature.
+  Source: user-request-2026-12-22 similar-apps survey.
+
+- 📋 [MUSI-0420] **Stop after this song.**
+  Clementine: "Stop playback after current track". Distinct from the
+  sleep timer in MP-8. Small.
+  **Layman:** One click lets the current song finish and then stops playback.
+  Kind: feature.
+  Source: user-request-2026-12-22 similar-apps survey.
+
+- 📋 [MUSI-0421] **Full-screen now-playing view with big cover and lyrics.**
+  Elisa "Party Mode, which puts your music's album art front and
+  center"; MusicBee Theater Mode (not verified).
+  **Layman:** A full-screen view with the cover art and lyrics large enough to read across a room.
+  Kind: feature.
+  Source: user-request-2026-12-22 similar-apps survey.
+
+- 📋 [MUSI-0422] **Import and export playlists as M3U, XSPF and PLS.**
+  Clementine: "import and export M3U, XSPF, PLS, ASX and WPL." Saved
+  playlists only; songs outside the library are listed, not copied.
+  **Layman:** Bring playlists in from other music players, and send yours out to them.
+  Kind: feature.
+  Source: user-request-2026-12-22 similar-apps survey.
+
+- 📋 [MUSI-0423] **Copy an album or playlist to a USB stick or phone.**
+  Clementine: "Copy music to your iPod, MTP or mass-storage USB
+  player." Copies only; never changes Tracks/. Plain folder first; MTP
+  later if wanted.
+  **Layman:** Copy the songs of an album or playlist to a USB stick or phone folder to take them with you.
+  Kind: feature.
+  Source: user-request-2026-12-22 similar-apps survey.
+
+- 💭 [MUSI-0424] **Fetch missing lyrics from LRCLIB, when you ask.**
+  Strawberry/Clementine use LRCLIB, "a free and open lyrics database."
+  Sends title, artist and length to lrclib.net, so opt-in and off by
+  default. Saves to the song's .lrc.
+  **Layman:** When a song has no lyrics, the app can look them up on a free online lyrics site, only if you turn it on.
+  Kind: feature.
+  Source: user-request-2026-12-22 similar-apps survey.
+
+- 💭 [MUSI-0425] **Favourites come up more often in shuffle.**
+  Quod Libet: "Weighted (by rating) random playback". Uses hearts
+  (owner chose hearts over stars, 2026-11-18).
+  **Layman:** An optional shuffle that plays your hearted songs more often than the rest.
+  Kind: feature.
+  Source: user-request-2026-12-22 similar-apps survey.
+
+- 💭 [MUSI-0426] **Bookmarks inside a song.**
+  Quod Libet: "Add / edit bookmarks within files". Stored in the app's
+  own file.
+  **Layman:** Mark a spot in a song, such as a mix problem, and jump back to it later.
+  Kind: feature.
+  Source: user-request-2026-12-22 similar-apps survey.
+
+- 💭 [MUSI-0427] **Waveform progress bar.**
+  WACUP's Waveform Seeker (source not confirmed). Needs a decode pass
+  per song; cache it.
+  **Layman:** A progress bar drawn as the song's sound shape, so quiet and loud parts can be seen and clicked.
+  Kind: feature.
+  Source: user-request-2026-12-22 similar-apps survey.
 
 ## DeepSeek review fixes (2026-11-05)
 
