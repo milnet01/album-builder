@@ -149,6 +149,12 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   MP-5 spec: docs/specs/31-smart-playlists.md, accepted 2026-11-20 after
   review-contract (2 loops, cap; 15 verified findings, all fixed; calm
   cap). Loop log: docs/reviews/31-smart-playlists-loop-log.md. MP-5 built 2026-12-03; Spec 31 status implemented.
+  Pre-1.3.0 checks, 2026-12-22: MUSI-0411/0412 (mini player width and theme) fixed
+  in 0aa6ebf. Windows 10 (ssh wintest, main build run 51141050816):
+  mini player on top, pin off/on, close in mini and relaunch at the
+  same spot all pass; Spec 29/30 glyphs render. Linux offscreen: Spec
+  31 editor fits in en/de/ar/he; "New smart" fits at 1280 px. Still
+  owed: on-top and position by hand on the real KDE Wayland desktop.
   **Layman:** Give the player tab the everyday features people expect from Spotify or WinAmp, such as resuming where you left off and favourites.
   Kind: implement.
 
@@ -530,20 +536,24 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   Kind: fix.
   Source: readability-read-2026-12-03.
 
-- 📋 [MUSI-0411] **Mini player squeezes its title, buttons and progress bar below about 560 px.**
+- ✅ [MUSI-0411] **Mini player squeezes its title, buttons and progress bar below about 560 px.**
   Measured 2026-12-22 offscreen on the demo library: at 360 and 420 px
   (the floor and the default) the title column is 15 px wide, Next is
   clipped and the progress bar is a dot; at 560 px it lays out. Fixed
   widths alone sum to about 430 px. Spec 30 §10 says it fits at 360 px.
   Blocks 1.3.0. Choice: raise the floor and default, or two rows.
   Evidence: Scratchpad/Album_Builder/shots/sheet-mini2.png.
+  Fixed 2026-12-22 in 0aa6ebf: floor and default 560 px (owner's
+  choice), TC-30-13.
   **Layman:** At its normal size the mini player cuts the song title to two letters and clips the Back/Play/Next buttons.
   Kind: fix.
   Source: in-session-2026-12-22 pre-release check.
 
-- 📋 [MUSI-0412] **Mini player ignores the app's theme.**
+- ✅ [MUSI-0412] **Mini player ignores the app's theme.**
   It is a top-level window with no parent, so MainWindow.setStyleSheet
   never reaches it, and _apply_theme does not restyle it. Blocks 1.3.0.
+  Fixed 2026-12-22 in 0aa6ebf: _apply_theme styles the mini player too,
+  TC-30-14.
   **Layman:** The mini player shows in the plain system colours instead of the app's chosen theme.
   Kind: fix.
   Source: in-session-2026-12-22 pre-release check.
