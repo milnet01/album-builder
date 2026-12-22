@@ -6,8 +6,9 @@ lyrics scrolling along, and when you are happy, approve it. Approving
 makes a ready-to-share album folder: a playlist, the tracks numbered in
 order, and a printable report.
 
-It is a desktop app for Linux (built on KDE Plasma), with a Windows
-download too.
+It is for musicians choosing which songs go on an album, and for
+anyone who wants a simple music player with lyrics. It is a desktop app
+for Linux (built on KDE Plasma), with a Windows download too.
 
 ![Album Builder's main screen: the song library on the left, the album's
 track order in the middle, and the song now playing with its cover art on the
@@ -47,15 +48,19 @@ See [`CHANGELOG.md`](CHANGELOG.md) for what changed in each release.
   a play queue, shuffle, repeat and saved playlists. Close the app and
   open it again, and it picks up where you left off: the same song at
   the same spot, the same queue, waiting for you to press play.
-  Mark songs you love with a heart. The player counts how often you
-  really listen to each song, and its Playlists list starts with three
-  lists that fill themselves: Favourites, Recently played and Most
-  played.
-  Smart playlists fill themselves from rules you choose, such as
-  "never played" or "jazz from before 1990", and keep up as your
-  library and listening change.
-  For background listening, *View → Mini player* shrinks the app into
-  a small window that stays above your other windows.
+- **New in 1.3.0, not released yet:**
+  - Mark songs you love with a heart. The player counts how often you
+    really listen to each song, and its Playlists list starts with
+    three lists that fill themselves: Favourites, Recently played and
+    Most played.
+  - Smart playlists fill themselves from rules you choose, such as
+    "never played" or "jazz from before 1990", and keep up as your
+    library and listening change.
+  - *View → Mini player* shrinks the app into a small window that stays
+    above your other windows, for background listening.
+  - Browse by artist or album: in the drop-down beside the search box
+    (it starts at *No grouping*), pick *By artist* or *By album*, then
+    click a name to see only its songs.
 - **Shows lyrics in time with the song.** Lyrics files (`.lrc`) scroll
   along as the song plays. The app can also line up plain lyrics with
   the song automatically; that part is an optional extra (see below).
@@ -177,13 +182,15 @@ asks you first:
 **Help > Check for updates now** checks straight away. To stop the
 daily check, untick **Help > Check for updates automatically**.
 
-The Windows installer updates itself the same way (see below). The
+From 1.3.0, the Windows installer updates itself the same way (see below). The
 portable Windows zip and the full install do not.
 
 ## Download for Windows
 
 The [latest release](https://github.com/milnet01/album-builder/releases/latest)
-offers three Windows downloads. Pick one:
+offers these Windows downloads. The installer and the MSI are new in
+1.3.0, which is not released yet; until then only the portable zip is
+there. Pick one:
 
 - **Installer** (`AlbumBuilder-<version>-windows-x64-setup.exe`) - the
   usual choice. Double-click it. It installs for you alone, needs no
