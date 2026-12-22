@@ -8,7 +8,7 @@ when it shows, where it goes and what closing it does.
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QPixmap
+from PyQt6.QtGui import QKeySequence, QPixmap, QShortcut
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget
 
 from album_builder.domain.track import Track
@@ -21,6 +21,8 @@ from album_builder.services.window_placement import CAPTION_PREFIX
 from album_builder.ui.theme import Glyphs
 
 COVER_PX = 64
+# Swaps the two windows from either one; MainWindow binds it too.
+SWAP_SHORTCUT = "Ctrl+Shift+M"
 
 
 def mini_title() -> str:
@@ -100,6 +102,7 @@ class MiniPlayer(QWidget):
 
         self.btn_full = _button(Glyphs.FULL_WINDOW, tr("Full window"))
         self.btn_full.clicked.connect(self.expand_requested)
+        QShortcut(QKeySequence(SWAP_SHORTCUT), self, activated=self.expand_requested)
 
         text = QVBoxLayout()
         text.setSpacing(2)

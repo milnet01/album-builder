@@ -99,7 +99,7 @@ It connects straight to `Player`, `PlaybackController` and `PlayHistory`; there 
 ### 4.3 Swapping (`MainWindow`)
 
 - **Enter:** a Mini player button at the right end of `TransportBar` (Spec 16), a View menu action and `Ctrl+Shift+M` call `MainWindow.enter_mini()`. It saves state, hides `MainWindow`, shows `MiniPlayer` at the saved width and spot, then applies on-top.
-- **Leave:** `expand_requested` calls `MainWindow.leave_mini()`. It reads the mini player's spot (§4.4), hides it, brings `MainWindow` to front and saves state.
+- **Leave:** the full-window button and `Ctrl+Shift+M` in the mini player emit `expand_requested`, which calls `MainWindow.leave_mini()`. It reads the mini player's spot (§4.4), hides it, brings `MainWindow` to front and saves state.
 - **Close:** `close_requested` calls `MainWindow.close()`, whose `closeEvent` reads the mini player's spot first and saves `mini_player.active: true`.
 - **Launch:** `app.py` calls `MainWindow.show_initial()`, which shows `MiniPlayer` instead of `MainWindow` when `mini_player.active` is true, then calls `schedule_daily()`. That call moves out of `showEvent`.
 - **Active surface:** `MainWindow.active_surface()` returns whichever window is in use. The tray's Show/Hide and left click, the MPRIS raise and the single-instance raise (`app.py`) act on it (Spec 20).
@@ -230,7 +230,7 @@ Each is written and seen failing before its code. All UI tests run offscreen wit
 |------|----------------------|
 | INV-1 (TC-30-01) | `tests/persistence/test_TC_30_mini_state.py::test_round_trip` |
 | INV-2 (TC-30-02) | `tests/persistence/test_TC_30_mini_state.py::test_field_heal` |
-| INV-3 (TC-30-03) | `tests/ui/test_TC_30_mini_swap.py::test_swap` |
+| INV-3 (TC-30-03) | `tests/ui/test_TC_30_mini_swap.py::test_swap`, `::test_pressing_the_shortcut_enters_mini`, `::test_pressing_the_shortcut_in_mini_returns_to_full` |
 | INV-4 (TC-30-04) | `tests/ui/test_TC_30_mini_controls.py` |
 | INV-5 (TC-30-05) | `tests/ui/test_TC_30_mini_controls.py::test_track_display` |
 | INV-6 (TC-30-06) | `tests/ui/test_TC_30_mini_controls.py::test_heart` |

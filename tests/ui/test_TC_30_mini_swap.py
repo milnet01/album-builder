@@ -95,6 +95,19 @@ def test_pressing_the_shortcut_enters_mini(win: MainWindow, qtbot, in_search: bo
     assert win._mini.isVisible() and not win.isVisible()
 
 
+# Spec: TC-30-03
+def test_pressing_the_shortcut_in_mini_returns_to_full(win: MainWindow, qtbot) -> None:
+    win.enter_mini()
+    win._mini.activateWindow()
+    qtbot.waitUntil(win._mini.isActiveWindow, timeout=2000)
+    QTest.keyClick(
+        win._mini.focusWidget() or win._mini, Qt.Key.Key_M,
+        Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier,
+    )
+    qtbot.waitUntil(win.isVisible, timeout=2000)
+    assert not win._mini.isVisible()
+
+
 # Spec: TC-30-12
 def test_active_surface(qtbot, tracks_dir: Path, tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))

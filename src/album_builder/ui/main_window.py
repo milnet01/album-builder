@@ -84,7 +84,7 @@ from album_builder.services.window_placement import Placement, placement_for
 from album_builder.ui.album_order_pane import AlbumOrderPane
 from album_builder.ui.duplicates_dialog import DuplicatesDialog
 from album_builder.ui.library_pane import LibraryPane
-from album_builder.ui.mini_player import MiniPlayer
+from album_builder.ui.mini_player import SWAP_SHORTCUT, MiniPlayer
 from album_builder.ui.now_playing_pane import NowPlayingPane
 from album_builder.ui.player_pane import PlayerPane
 from album_builder.ui.playlists_pane import PlaylistsPane
@@ -611,7 +611,7 @@ class MainWindow(QMainWindow):
         # Spec 30: View -> Mini player.
         view_menu.addSeparator()
         self._mini_action = view_menu.addAction(tr("Mini player"))
-        self._mini_action.setShortcut(QKeySequence("Ctrl+Shift+M"))
+        self._mini_action.setShortcut(QKeySequence(SWAP_SHORTCUT))
         self._mini_action.triggered.connect(self.enter_mini)
 
         # Spec 21: Playback -> Volume Levelling, after View and before Help.
