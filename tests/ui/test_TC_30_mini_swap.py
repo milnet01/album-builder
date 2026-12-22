@@ -16,6 +16,7 @@ from album_builder.persistence.state_io import AppState
 from album_builder.services.album_store import AlbumStore
 from album_builder.services.library_watcher import LibraryWatcher
 from album_builder.ui.main_window import MainWindow
+from album_builder.ui.mini_player import SWAP_SHORTCUT
 
 
 class FakePlacement:
@@ -106,6 +107,17 @@ def test_pressing_the_shortcut_in_mini_returns_to_full(win: MainWindow, qtbot) -
     )
     qtbot.waitUntil(win.isVisible, timeout=2000)
     assert not win._mini.isVisible()
+
+
+# Spec: TC-30-03
+def test_help_lists_the_shortcut(win: MainWindow, monkeypatch) -> None:
+    shown: list[str] = []
+    monkeypatch.setattr(
+        main_window_mod.QMessageBox, "information",
+        staticmethod(lambda _parent, _title, text: shown.append(text)),
+    )
+    win._show_help()
+    assert SWAP_SHORTCUT in shown[0]
 
 
 # Spec: TC-30-12

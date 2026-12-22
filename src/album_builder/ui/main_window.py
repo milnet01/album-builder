@@ -1359,6 +1359,7 @@ class MainWindow(QMainWindow):
                 "Ctrl+F — Search the library\n"
                 "Ctrl+Q — Quit\n"
                 "F1 — This help\n"
+                "Ctrl+Shift+M — Mini player / full window\n"
                 "Space — Play / pause\n"
                 "Left / Right — Seek -5 s / +5 s\n"
                 "Shift+Left / Right — Seek -30 s / +30 s\n"
