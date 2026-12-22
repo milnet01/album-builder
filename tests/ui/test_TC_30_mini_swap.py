@@ -6,6 +6,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from PyQt6.QtCore import Qt
+from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QSystemTrayIcon
 
 import album_builder.ui.main_window as main_window_mod
@@ -76,6 +78,21 @@ def test_enter_from_button_menu_and_shortcut(win: MainWindow) -> None:
     win._mini_action.trigger()
     assert win._mini.isVisible() and not win.isVisible()
     assert win._mini_action.shortcut().toString() == "Ctrl+Shift+M"
+
+
+# Spec: TC-30-03
+@pytest.mark.parametrize("in_search", [False, True])
+def test_pressing_the_shortcut_enters_mini(win: MainWindow, qtbot, in_search: bool) -> None:
+    # Shortcuts only fire in the active window.
+    win.activateWindow()
+    qtbot.waitUntil(win.isActiveWindow, timeout=2000)
+    if in_search:
+        win._focus_search()
+    QTest.keyClick(
+        win.focusWidget() or win, Qt.Key.Key_M,
+        Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier,
+    )
+    assert win._mini.isVisible() and not win.isVisible()
 
 
 # Spec: TC-30-12
