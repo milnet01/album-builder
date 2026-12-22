@@ -177,17 +177,30 @@ asks you first:
 **Help > Check for updates now** checks straight away. To stop the
 daily check, untick **Help > Check for updates automatically**.
 
-The Windows download and the full install do not update themselves.
+The Windows installer updates itself the same way (see below). The
+portable Windows zip and the full install do not.
 
-## Download for Windows - nothing to install
+## Download for Windows
 
-1. Download `AlbumBuilder-<version>-windows-x64.zip` from the
-   [latest release](https://github.com/milnet01/album-builder/releases/latest).
-2. Unzip it and double-click `AlbumBuilder.exe`.
+The [latest release](https://github.com/milnet01/album-builder/releases/latest)
+offers three Windows downloads. Pick one:
 
-It needs 64-bit Windows 10 or newer. The app is not code-signed yet, so
-the first time you run it Windows shows "Windows protected your PC".
-Click **More info**, then **Run anyway**.
+- **Installer** (`AlbumBuilder-<version>-windows-x64-setup.exe`) - the
+  usual choice. Double-click it. It installs for you alone, needs no
+  administrator password, and adds Album Builder to the Start menu. This
+  copy updates itself, the same way as the AppImage (see *Updates* above).
+- **MSI** (`AlbumBuilder-<version>-windows-x64.msi`) - installs for
+  every user of the computer, so it needs an administrator. Meant for
+  offices that install software centrally. When a newer version is out,
+  the app tells you and opens the download page; install the new MSI
+  over the old one.
+- **Portable zip** (`AlbumBuilder-<version>-windows-x64.zip`) - nothing
+  to install. Unzip it and double-click `AlbumBuilder.exe`. It does not
+  update itself.
+
+All three need 64-bit Windows 10 or newer. The app is not code-signed
+yet, so the first time you run it Windows shows "Windows protected your
+PC". Click **More info**, then **Run anyway**.
 
 Automatic lyric alignment is not included here either.
 
