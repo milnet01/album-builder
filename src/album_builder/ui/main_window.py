@@ -380,6 +380,8 @@ class MainWindow(QMainWindow):
         self._add_music_worker: AddMusicWorker | None = None
         self._duplicate_worker: DuplicateWorker | None = None
         self._copy_worker: CopySongsWorker | None = None
+        self._shut_down = False  # closeEvent has run
+        QApplication.instance().aboutToQuit.connect(self._on_about_to_quit)
         self._copy_progress: QProgressDialog | None = None
         self._duplicates_dialog: DuplicatesDialog | None = None
 
@@ -2120,7 +2122,16 @@ class MainWindow(QMainWindow):
         super().moveEvent(e)
         self._state_save_timer.start()
 
+    def _on_about_to_quit(self) -> None:
+        """Save and stop everything when the app quits with this window hidden.
+
+        Quit in the tray menu or the desktop's media controls closes only the
+        windows that show, so closeEvent below would not run."""
+        if not self._shut_down:
+            self.close()
+
     def closeEvent(self, e) -> None:
+        self._shut_down = True
         # Spec 30 §4.3: read the mini player's spot while it still shows (KWin
         # lists only shown windows); the next launch reopens it there.
         self._note_mini_closing()
