@@ -315,5 +315,19 @@
  "{count} songs match": "{count} pistes correspondent",
  "Match all of these rules": "Respecter toutes ces règles",
  "Match any of these rules": "Respecter au moins une de ces règles",
- "Stop after this song": "Arrêter après cette piste"
+ "Stop after this song": "Arrêter après cette piste",
+ "Import Playlist...": "Importer une playlist...",
+ "Export Playlist...": "Exporter la playlist...",
+ "Playlist files": "Fichiers de playlist",
+ "{name} is not a playlist file this app can read (M3U, M3U8, XSPF or PLS).": "{name} n'est pas un fichier de playlist que cette application peut lire (M3U, M3U8, XSPF ou PLS).",
+ "Couldn't open {name}: {error}": "Impossible d'ouvrir {name} : {error}",
+ "None of its songs are in your library, so no playlist was made.": "Aucune de ses chansons n'est dans votre bibliothèque : aucune playlist n'a été créée.",
+ "Imported playlist '{name}'.": "Playlist « {name} » importée.",
+ "These are not songs in your library, so they were left out:": "Ces éléments ne sont pas des chansons de votre bibliothèque et ont été ignorés :",
+ "...and {count} more": "...et {count} de plus",
+ "Select one of your own playlists first, then export it.": "Sélectionnez d'abord une de vos playlists, puis exportez-la.",
+ "{name} already exists. Replace it?": "{name} existe déjà. Le remplacer ?",
+ "Couldn't save {name}: {error}": "Impossible d'enregistrer {name} : {error}",
+ "This kind of file cannot hold these file names, so they were left out:": "Ce type de fichier ne peut pas contenir ces noms de fichiers ; ils ont été ignorés :",
+ "Saved {name}.": "{name} enregistré."
 }

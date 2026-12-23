@@ -230,6 +230,12 @@ class PlaylistsPane(QFrame):
 
         self._render_tracks()
 
+    def select_playlist(self, playlist_id: str) -> None:
+        """Select a saved playlist's row; an unknown id changes nothing."""
+        row = self._row_with(_ID_ROLE, playlist_id)
+        if row >= 0:
+            self.playlists_list.setCurrentRow(row)
+
     def set_library(self, library: Library) -> None:
         """Stash the track resolver and re-render (flips "(missing)" rows back to
         titles when a rescan restores a file). TC-17-17."""

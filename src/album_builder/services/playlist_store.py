@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Iterable
 from pathlib import Path
 
 from PyQt6.QtCore import QObject, pyqtSignal
@@ -72,8 +73,9 @@ class PlaylistStore(QObject):
 
     # --- mutations ----------------------------------------------------------
 
-    def create(self, name: str) -> Playlist:
+    def create(self, name: str, track_paths: Iterable[Path] = ()) -> Playlist:
         pl = Playlist.create(name)  # ValueError on empty propagates
+        pl.track_paths.extend(track_paths)
         self._playlists.append(pl)
         self._commit()
         return pl

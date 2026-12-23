@@ -315,5 +315,19 @@
  "{count} songs match": "{count} snitte pas",
  "Match all of these rules": "Pas by al hierdie reëls",
  "Match any of these rules": "Pas by enige van hierdie reëls",
- "Stop after this song": "Stop ná hierdie snit"
+ "Stop after this song": "Stop ná hierdie snit",
+ "Import Playlist...": "Voer snitlys in...",
+ "Export Playlist...": "Voer snitlys uit...",
+ "Playlist files": "Snitlyslêers",
+ "{name} is not a playlist file this app can read (M3U, M3U8, XSPF or PLS).": "{name} is nie 'n snitlyslêer wat hierdie toepassing kan lees nie (M3U, M3U8, XSPF of PLS).",
+ "Couldn't open {name}: {error}": "Kon nie {name} oopmaak nie: {error}",
+ "None of its songs are in your library, so no playlist was made.": "Geen van die liedjies daarin is in jou biblioteek nie, so geen snitlys is gemaak nie.",
+ "Imported playlist '{name}'.": "Snitlys '{name}' is ingevoer.",
+ "These are not songs in your library, so they were left out:": "Hierdie is nie liedjies in jou biblioteek nie en is uitgelaat:",
+ "...and {count} more": "...en nog {count}",
+ "Select one of your own playlists first, then export it.": "Kies eers een van jou eie snitlyste en voer dit dan uit.",
+ "{name} already exists. Replace it?": "{name} bestaan reeds. Vervang dit?",
+ "Couldn't save {name}: {error}": "Kon nie {name} stoor nie: {error}",
+ "This kind of file cannot hold these file names, so they were left out:": "Hierdie soort lêer kan nie hierdie lêername bevat nie, so hulle is uitgelaat:",
+ "Saved {name}.": "{name} is gestoor."
 }

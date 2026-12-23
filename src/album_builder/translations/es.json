@@ -315,5 +315,19 @@
  "{count} songs match": "{count} pistas coinciden",
  "Match all of these rules": "Cumplir todas estas reglas",
  "Match any of these rules": "Cumplir alguna de estas reglas",
- "Stop after this song": "Detener después de esta pista"
+ "Stop after this song": "Detener después de esta pista",
+ "Import Playlist...": "Importar lista...",
+ "Export Playlist...": "Exportar lista...",
+ "Playlist files": "Archivos de lista",
+ "{name} is not a playlist file this app can read (M3U, M3U8, XSPF or PLS).": "{name} no es un archivo de lista que esta aplicación pueda leer (M3U, M3U8, XSPF o PLS).",
+ "Couldn't open {name}: {error}": "No se pudo abrir {name}: {error}",
+ "None of its songs are in your library, so no playlist was made.": "Ninguna de sus canciones está en tu biblioteca, así que no se ha creado ninguna lista.",
+ "Imported playlist '{name}'.": "Lista «{name}» importada.",
+ "These are not songs in your library, so they were left out:": "Estas entradas no son canciones de tu biblioteca y se han omitido:",
+ "...and {count} more": "...y {count} más",
+ "Select one of your own playlists first, then export it.": "Selecciona primero una de tus listas y luego expórtala.",
+ "{name} already exists. Replace it?": "{name} ya existe. ¿Reemplazarlo?",
+ "Couldn't save {name}: {error}": "No se pudo guardar {name}: {error}",
+ "This kind of file cannot hold these file names, so they were left out:": "Este tipo de archivo no admite estos nombres, así que se han omitido:",
+ "Saved {name}.": "{name} guardado."
 }

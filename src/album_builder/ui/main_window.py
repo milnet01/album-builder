@@ -4,6 +4,7 @@ AlbumStore + LibraryWatcher + AppState (Phase 2) + Player (Phase 3A)."""
 from __future__ import annotations
 
 import logging
+import os
 import threading
 from dataclasses import replace
 from pathlib import Path
@@ -38,7 +39,7 @@ from PyQt6.QtWidgets import (
 
 from album_builder import i18n
 from album_builder.domain.album import AlbumStatus
-from album_builder.domain.library import SUPPORTED_EXTENSIONS
+from album_builder.domain.library import SUPPORTED_EXTENSIONS, Library
 from album_builder.domain.play_queue import QueueSnapshot
 from album_builder.domain.smart_playlist import SmartPlaylist
 from album_builder.domain.track import Track
@@ -67,13 +68,19 @@ from album_builder.services.alignment_service import (
 )
 from album_builder.services.alignment_status import AlignmentStatus, compute_status
 from album_builder.services.duplicates import DuplicateReport, DuplicateWorker
-from album_builder.services.export import ExportFailed
+from album_builder.services.export import ExportFailed, sanitise_title
 from album_builder.services.library_watcher import LibraryWatcher
 from album_builder.services.lyrics_tracker import LyricsTracker
 from album_builder.services.mpris import MprisService
 from album_builder.services.play_history import PlayHistory
 from album_builder.services.playback_controller import PlaybackController
 from album_builder.services.player import Player, PlayerState
+from album_builder.services.playlist_files import (
+    PLAYLIST_SUFFIXES,
+    PlaylistFileError,
+    read_playlist_file,
+    write_playlist_file,
+)
 from album_builder.services.playlist_store import PlaylistStore
 from album_builder.services.replaygain import ReplayGainService
 from album_builder.services.report import list_warnings, report_paths_for
@@ -164,6 +171,25 @@ def _hamilton_ratios(pixels: list[int], total: int) -> list[int]:
         _, i = fractions[k]
         floors[i] += 1
     return floors
+
+
+def _find_song(library: Library, path: Path) -> Track | None:
+    """`Library.find` for a path from someone else's file, which may be one the
+    computer cannot follow (Python 3.11 and 3.12 raise RuntimeError on a loop)."""
+    try:
+        return library.find(path)
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
+def _first_lines(entries: list[str]) -> list[str]:
+    """The first 10 entries, one short line each, for a message box that must fit
+    the screen."""
+    flat = (" ".join(entry[:1000].split()) for entry in entries[:10])
+    lines = [f"  {line[:120]}..." if len(line) > 120 else f"  {line}" for line in flat]
+    if len(entries) > 10:
+        lines.append("  " + tr("...and {count} more", count=len(entries) - 10))
+    return lines
 
 
 class MainWindow(QMainWindow):
@@ -571,6 +597,13 @@ class MainWindow(QMainWindow):
         file_menu.addAction(tr("Add Music..."), lambda: self._on_add_music())
         file_menu.addAction(
             tr("Find Duplicates..."), lambda: self._on_find_duplicates(),
+        )
+        file_menu.addSeparator()
+        file_menu.addAction(
+            tr("Import Playlist..."), lambda: self._on_import_playlist(),
+        )
+        file_menu.addAction(
+            tr("Export Playlist..."), lambda: self._on_export_playlist(),
         )
         file_menu.addSeparator()
         file_menu.addAction(tr("Quit"), lambda: self.close())
@@ -1156,6 +1189,93 @@ class MainWindow(QMainWindow):
         msg.setDefaultButton(cancel_btn)
         msg.exec()
         return msg.clickedButton() is delete_btn
+
+    def _playlist_file_filter(self) -> str:
+        return f"{tr('Playlist files')} ({' '.join(f'*{s}' for s in PLAYLIST_SUFFIXES)})"
+
+    def _on_import_playlist(self) -> None:
+        """Make a saved playlist from another player's file (Spec 17)."""
+        chosen, _ = QFileDialog.getOpenFileName(
+            self, tr("Import Playlist..."), str(Path.home()), self._playlist_file_filter(),
+        )
+        if not chosen:
+            return
+        source = Path(chosen)
+        try:
+            read = read_playlist_file(source)
+        except PlaylistFileError:
+            QMessageBox.warning(self, tr("Import Playlist..."), tr(
+                "{name} is not a playlist file this app can read "
+                "(M3U, M3U8, XSPF or PLS).", name=source.name,
+            ))
+            return
+        except OSError as exc:
+            QMessageBox.warning(self, tr("Import Playlist..."), tr(
+                "Couldn't open {name}: {error}", name=source.name, error=exc,
+            ))
+            return
+        library = self._library_watcher.library()
+        tracks = [_find_song(library, path) for path in read.songs]
+        found = [track.path for track in tracks if track is not None]
+        left_out = [
+            str(path) for path, track in zip(read.songs, tracks, strict=True) if track is None
+        ] + read.other
+        if not found:
+            QMessageBox.warning(self, tr("Import Playlist..."), tr(
+                "None of its songs are in your library, so no playlist was made."
+            ))
+            return
+        playlist = self._playlist_store.create(read.name, found)
+        self.playlists_pane.select_playlist(playlist.id)
+        added = tr("Songs added: {count}", count=len(found))
+        if left_out:
+            # The file's own text must not come first: Qt would read a tag there
+            # as formatting.
+            QMessageBox.information(self, tr("Import Playlist..."), "\n".join([
+                added, "", tr("These are not songs in your library, so they were left out:"),
+                *_first_lines(left_out),
+            ]))
+        else:
+            self._show_toast(tr("Imported playlist '{name}'.", name=playlist.name) + " " + added)
+
+    def _on_export_playlist(self) -> None:
+        """Write the selected saved playlist as a file for another player."""
+        playlist = self._playlist_store.find(self.playlists_pane.current_playlist_id() or "")
+        if playlist is None:
+            self._show_toast(tr("Select one of your own playlists first, then export it."))
+            return
+        file_name = (sanitise_title(playlist.name) or "playlist") + PLAYLIST_SUFFIXES[0]
+        chosen, _ = QFileDialog.getSaveFileName(
+            self, tr("Export Playlist..."), str(Path.home() / file_name),
+            self._playlist_file_filter(),
+        )
+        if not chosen:
+            return
+        target = Path(chosen)
+        if target.suffix.lower() not in PLAYLIST_SUFFIXES:
+            # The dialog asked about replacing the name as typed, not this one.
+            target = target.with_name(target.name + PLAYLIST_SUFFIXES[0])
+            if os.path.exists(target) and QMessageBox.question(
+                self, tr("Export Playlist..."),
+                tr("{name} already exists. Replace it?", name=target.name),
+            ) != QMessageBox.StandardButton.Yes:
+                return
+        library = self._library_watcher.library()
+        songs = [(path, library.find(path)) for path in playlist.track_paths]
+        try:
+            left_out = write_playlist_file(target, playlist.name, songs)
+        except OSError as exc:
+            QMessageBox.warning(self, tr("Export Playlist..."), tr(
+                "Couldn't save {name}: {error}", name=target.name, error=exc,
+            ))
+            return
+        if left_out:
+            QMessageBox.information(self, tr("Export Playlist..."), "\n".join([
+                tr("This kind of file cannot hold these file names, so they were left out:"),
+                *_first_lines([ascii(str(path)) for path in left_out]),
+            ]))
+        else:
+            self._show_toast(tr("Saved {name}.", name=target.name))
 
     # --- Smart playlists (Spec 31) -----------------------------------------
 

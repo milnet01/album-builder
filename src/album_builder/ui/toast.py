@@ -7,7 +7,7 @@ policy - stacking is YAGNI for the v1 audio surface).
 
 from __future__ import annotations
 
-from PyQt6.QtCore import QTimer
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QWidget
 
 from album_builder.i18n import tr
@@ -25,6 +25,8 @@ class Toast(QFrame):
         self._auto_dismiss_ms = auto_dismiss_ms
         self.message_label = QLabel("", objectName="ToastMessage")
         self.message_label.setWordWrap(True)
+        # Messages name songs and playlists; a tag in a name is not formatting.
+        self.message_label.setTextFormat(Qt.TextFormat.PlainText)
         self.message_label.setAccessibleName(tr("Notification"))
         self.btn_close = QPushButton(Glyphs.CLOSE, objectName="ToastClose")
         self.btn_close.setFixedSize(24, 24)

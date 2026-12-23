@@ -315,5 +315,19 @@
  "{count} songs match": "{count} Titel passen",
  "Match all of these rules": "Allen diesen Regeln entsprechen",
  "Match any of these rules": "Einer dieser Regeln entsprechen",
- "Stop after this song": "Nach diesem Titel anhalten"
+ "Stop after this song": "Nach diesem Titel anhalten",
+ "Import Playlist...": "Wiedergabeliste importieren...",
+ "Export Playlist...": "Wiedergabeliste exportieren...",
+ "Playlist files": "Wiedergabelisten-Dateien",
+ "{name} is not a playlist file this app can read (M3U, M3U8, XSPF or PLS).": "{name} ist keine Wiedergabelisten-Datei, die diese App lesen kann (M3U, M3U8, XSPF oder PLS).",
+ "Couldn't open {name}: {error}": "{name} konnte nicht geöffnet werden: {error}",
+ "None of its songs are in your library, so no playlist was made.": "Keiner der Titel ist in deiner Bibliothek, daher wurde keine Wiedergabeliste erstellt.",
+ "Imported playlist '{name}'.": "Wiedergabeliste „{name}“ importiert.",
+ "These are not songs in your library, so they were left out:": "Diese Einträge sind keine Titel in deiner Bibliothek und wurden ausgelassen:",
+ "...and {count} more": "...und {count} weitere",
+ "Select one of your own playlists first, then export it.": "Wähle zuerst eine deiner eigenen Wiedergabelisten aus und exportiere sie dann.",
+ "{name} already exists. Replace it?": "{name} ist bereits vorhanden. Ersetzen?",
+ "Couldn't save {name}: {error}": "{name} konnte nicht gespeichert werden: {error}",
+ "This kind of file cannot hold these file names, so they were left out:": "Diese Dateiart kann diese Dateinamen nicht enthalten, daher wurden sie ausgelassen:",
+ "Saved {name}.": "{name} gespeichert."
 }

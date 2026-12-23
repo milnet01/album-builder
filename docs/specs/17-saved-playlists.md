@@ -47,7 +47,8 @@ The A-G phase letters used throughout this spec are defined in the
 [Data model](#data-model) · [Public API](#public-api) ·
 [Behavior rules](#behavior-rules) · [Persistence & schema](#persistence--schema) ·
 [UI surface](#ui-surface) · [Inputs](#inputs) · [Outputs](#outputs) ·
-[Errors & edge cases](#errors--edge-cases) · [Test contract](#test-contract) ·
+[Errors & edge cases](#errors--edge-cases) · [Playlist files](#playlist-files) ·
+[Test contract](#test-contract) ·
 [Out of scope](#out-of-scope-later-phases)
 
 ## Purpose
@@ -99,7 +100,7 @@ together for a new file; it introduces no new persistence or playback primitive.
   `<project_root>/.album-builder/playlists.json` (alongside `state.json`),
   holding every playlist. Not one file per playlist: the JSON+schema+debounce
   spine is the project convention (reuse-before-rewrite), and interop export
-  (M3U8) is a deferred, separate concern (see Out of scope).
+  is separate (see Playlist files).
 - **Missing track** - a playlist entry whose path is not currently in the
   `Library`. It is displayed with a "(missing)" marker (resolved via
   `Library.find`, which returns `None` when absent) and is *skipped* when the
@@ -229,7 +230,8 @@ to the `.album-builder/` dir it imports from `state_io`:
 - `playlists(self) -> list[Playlist]` - returns the list (live reference is fine;
   the pane treats it read-only and re-reads on `changed`).
 - `find(self, playlist_id: str) -> Playlist | None`.
-- `create(self, name: str) -> Playlist` - `Playlist.create(name)`, append, save,
+- `create(self, name: str, track_paths=()) -> Playlist` - `Playlist.create(name)`, holding
+  `track_paths` in order, append, save,
   emit; returns the new playlist.
 - `rename(self, playlist_id, name)`, `delete(self, playlist_id)`,
   `add_track(self, playlist_id, path)`, `remove_track(self, playlist_id, index)`,
@@ -547,6 +549,21 @@ Player tab
 | Unknown playlist id passed to a store mutation | `KeyError` (fail-fast; the UI never originates one - it only forwards ids it received). |
 | A track removed from `Library` while in a playlist | Entry retained + shown "(missing)"; skipped on Play; re-resolves if the file returns. |
 
+## Playlist files
+
+`services/playlist_files.py` reads and writes M3U, M3U8, XSPF and PLS, for File >
+Import Playlist and File > Export Playlist (MUSI-0422). `playlists.json` stays the
+source of truth; a file is only read or written when the user asks.
+
+- **Import** makes a new saved playlist from the songs that are in the library, in the
+  file's order. Entries that are not are listed in a message and left out. No song file
+  is copied or changed. The name is the file's own, else the file name.
+- **Export** writes every song of the selected saved playlist with its absolute path,
+  missing songs included. A file name the format cannot hold is left out, and the user
+  is told (TC-17-33).
+- **A file being read is untrusted.** One over 10 MB, one holding a zero byte, and XSPF
+  with a `DOCTYPE` or `ENTITY` are refused.
+
 ## Test contract
 
 Each clause is a testable assertion; tests reference its TC ID via a
@@ -698,13 +715,32 @@ tests build real widgets under the offscreen QPA and monkeypatch
   then close `MainWindow` at once, before the debounce timer fires;
   `load_playlists(project_root)` returns that playlist.
 
+- **TC-17-32** - `write_playlist_file` then `read_playlist_file` gives back the same
+  songs in the same order, in all four formats, with awkward file names, a repeated
+  song and a song not in the library. The name comes back too, except in PLS.
+- **TC-17-33** - a file name holding a line break is written to XSPF; the other formats
+  leave that song out and `write_playlist_file` returns it.
+- **TC-17-34** - reading handles relative paths, Windows backslashes, a Windows code
+  page, a byte-order mark, `file://` addresses, web addresses and files on another
+  computer (both returned in `other`; Windows reads the second as a network path), and PLS entries out of order.
+- **TC-17-35** - `read_playlist_file` raises `PlaylistFileError` for a file that is not a
+  playlist, an unknown ending, and XSPF with a `DOCTYPE`; an odd entry in a good file
+  goes to `other` and never raises. A name is always one non-empty line, and a file of
+  blank lines reads quickly.
+- **TC-17-36** - File > Import Playlist makes and selects a playlist of the songs in the
+  library, and names at most 10 of the entries it left out, one
+  short line each. Text from the file is never shown as formatting. A bad file, a missing file
+  or one with no song in the library makes no playlist and says why; Cancel is silent.
+- **TC-17-37** - File > Export Playlist writes the selected saved playlist. A name typed
+  with no playlist ending gets `.m3u8`, and a file already at that name is replaced only
+  after a Yes. With no saved playlist selected, or a place that cannot be written,
+  nothing is written and the user is told.
+
 ## Out of scope (later phases)
 
 - **Smart / dynamic / auto playlists** (rule-based, "live updating") - v1 is
   static, hand-curated only.
-- **Playlist import/export to M3U8 / XSPF / PLS** and any interop file format -
-  `playlists.json` is the source of truth; an M3U8 export (reusing the Spec 08
-  export writer) is a deferred, separate feature.
+- **Exporting a smart or automatic playlist, and the ASX and WPL formats.**
 - **Reordering the playlist list itself** (v1 reorders *tracks within* a
   playlist; the order of playlists is creation order).
 - **Drag-and-drop** reorder / add (keyboard Up/Down + context-menu add cover the

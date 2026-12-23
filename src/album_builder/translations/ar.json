@@ -315,5 +315,19 @@
  "{count} songs match": "{count} مقاطع مطابقة",
  "Match all of these rules": "مطابقة كل هذه القواعد",
  "Match any of these rules": "مطابقة أي من هذه القواعد",
- "Stop after this song": "الإيقاف بعد هذا المقطع"
+ "Stop after this song": "الإيقاف بعد هذا المقطع",
+ "Import Playlist...": "استيراد قائمة تشغيل...",
+ "Export Playlist...": "تصدير قائمة التشغيل...",
+ "Playlist files": "ملفات قوائم التشغيل",
+ "{name} is not a playlist file this app can read (M3U, M3U8, XSPF or PLS).": "{name} ليس ملف قائمة تشغيل يستطيع هذا التطبيق قراءته (M3U أو M3U8 أو XSPF أو PLS).",
+ "Couldn't open {name}: {error}": "تعذّر فتح {name}: {error}",
+ "None of its songs are in your library, so no playlist was made.": "لا توجد أي من أغانيها في مكتبتك، لذلك لم تُنشأ قائمة تشغيل.",
+ "Imported playlist '{name}'.": "استُوردت قائمة التشغيل «{name}».",
+ "These are not songs in your library, so they were left out:": "هذه ليست أغاني في مكتبتك، لذلك تُركت:",
+ "...and {count} more": "...و{count} غيرها",
+ "Select one of your own playlists first, then export it.": "اختر أولًا إحدى قوائم التشغيل الخاصة بك، ثم صدّرها.",
+ "{name} already exists. Replace it?": "{name} موجود بالفعل. هل تريد استبداله؟",
+ "Couldn't save {name}: {error}": "تعذّر حفظ {name}: {error}",
+ "This kind of file cannot hold these file names, so they were left out:": "لا يستطيع هذا النوع من الملفات حفظ أسماء الملفات هذه، لذلك تُركت:",
+ "Saved {name}.": "حُفظ {name}."
 }

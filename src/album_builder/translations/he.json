@@ -315,5 +315,19 @@
  "{count} songs match": "{count} שירים תואמים",
  "Match all of these rules": "התאמה לכל הכללים האלה",
  "Match any of these rules": "התאמה לאחד מהכללים האלה",
- "Stop after this song": "עצירה אחרי השיר הזה"
+ "Stop after this song": "עצירה אחרי השיר הזה",
+ "Import Playlist...": "ייבוא רשימת השמעה...",
+ "Export Playlist...": "ייצוא רשימת השמעה...",
+ "Playlist files": "קובצי רשימת השמעה",
+ "{name} is not a playlist file this app can read (M3U, M3U8, XSPF or PLS).": "{name} אינו קובץ רשימת השמעה שהיישום הזה יכול לקרוא (M3U, M3U8, XSPF או PLS).",
+ "Couldn't open {name}: {error}": "לא ניתן היה לפתוח את {name}: {error}",
+ "None of its songs are in your library, so no playlist was made.": "אף אחד מהשירים שבה אינו נמצא בספרייה שלך, ולכן לא נוצרה רשימת השמעה.",
+ "Imported playlist '{name}'.": "רשימת ההשמעה „{name}” יובאה.",
+ "These are not songs in your library, so they were left out:": "הפריטים האלה אינם שירים בספרייה שלך, ולכן הושמטו:",
+ "...and {count} more": "...ועוד {count}",
+ "Select one of your own playlists first, then export it.": "יש לבחור תחילה אחת מרשימות ההשמעה שלך ואז לייצא אותה.",
+ "{name} already exists. Replace it?": "{name} כבר קיים. להחליף אותו?",
+ "Couldn't save {name}: {error}": "לא ניתן היה לשמור את {name}: {error}",
+ "This kind of file cannot hold these file names, so they were left out:": "סוג הקובץ הזה אינו יכול להכיל את שמות הקבצים האלה, ולכן הם הושמטו:",
+ "Saved {name}.": "{name} נשמר."
 }
