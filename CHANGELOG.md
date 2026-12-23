@@ -8,6 +8,10 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-23
+
+**Theme:** Icon buttons show their pictures again in the Linux download
+
 ### Fixed
 
 - **Icon buttons show their pictures again in the Linux download.** (MUSI-0428)

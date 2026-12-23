@@ -16,9 +16,9 @@ right.](docs/screenshots/album-builder-curate.png)
 
 ## Status
 
-**v1.3.0 (2026-12-23): a mini player, and playlists that fill themselves.**
-One click shrinks the app into a small window that stays above your
-others. Smart playlists fill themselves from rules you choose. You can
+**v1.3.1 (2026-12-23): icon buttons show their pictures again in the Linux download.**
+Version 1.3.0 added a mini player, and playlists that fill themselves. One
+click shrinks the app into a small window that stays above your others. Smart playlists fill themselves from rules you choose. You can
 mark favourite songs with a heart, and browse by artist or album. On
 Windows there is now an installer, and a copy it installs updates itself.
 Version 1.2.0 taught the Linux AppImage to update itself, asking you first.
