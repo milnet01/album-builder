@@ -214,7 +214,7 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   Kind: doc.
   Source: in-session-2026-09-28.
 
-- 🚧 [MUSI-0389] **The app can update itself to the newest release.**
+- ✅ [MUSI-0389] **The app can update itself to the newest release.**
   Covers both shipped builds: the Linux AppImage and the Windows
   zip. Open questions for the design: check on start or only on
   request; ask before installing or install silently; how the
@@ -314,6 +314,12 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   replace, Restart now. Still owed (Spec 28 §10): an installed Windows
   copy and an MSI copy, which first exist in 1.3.0, so they are proven by
   the next release.
+  2026-12-23: Spec 28 §10's end-to-end row is proven on all kinds, from
+  1.3.0 to the published 1.3.1. AppImage: updated itself, and the new file
+  has the SHA-256 the signed list names. Windows installer copy: updated
+  itself, reopened as 1.3.1, kept its settings and removed the downloaded
+  installer. MSI copy: offered the download page, no Install now, and
+  downloaded nothing.
   **Layman:** The app tells you when a newer version is out and can install it for you, so you never have to download it by hand.
   Kind: feature.
   Source: user-request-2026-10-10.
