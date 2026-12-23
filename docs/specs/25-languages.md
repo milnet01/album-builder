@@ -234,8 +234,8 @@ Each is edited in the same change set as this spec's implementation.
 - **Specs 23 and 24** (AppImage, Windows bundle): the `translations/` directory ships
   with the package, as `services/templates/` does. The PyInstaller spec must list it
   as data; the AppImage copies the package tree. Both bundles draw every glyph from
-  the one bundled `DejaVuSans.ttf` (the AppImage's fontconfig lists only its own
-  fonts directory), so that font must cover every character in every catalog —
+  the one bundled `DejaVuSans.ttf` (the AppImage also reads the computer's fonts, but
+  a computer may lack the needed one), so that font must cover every character in every catalog —
   TC-25-12. Measured 2026-09-28: `fc-query` on this machine's `DejaVuSans.ttf` lists
   `ar` and `he`.
 

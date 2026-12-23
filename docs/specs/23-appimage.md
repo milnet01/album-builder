@@ -178,7 +178,13 @@ PyQt6.QtCore` fails in a clean environment. For the same reason it bundles
 stays the host's, because the graphics driver needs its own. It then bundles
 DejaVu Sans (`fonts-dejavu-core`) for text and Symbola (`fonts-symbola`) for the
 button icons DejaVu Sans lacks, and stops when neither font draws an icon in
-`glyphs.py`. Beside them goes a fontconfig config **template** at
+`glyphs.py`. Symbola's few Japanese and Chinese letters are removed, so a title
+does not mix two fonts. Neither font has Chinese, Japanese, Korean or Thai, so the
+config also lists the computer's font folders (`/usr/share/fonts`,
+`/usr/local/share/fonts`, and the user's own); a script with no font there still
+shows as boxes. It asks for DejaVu Sans, then Symbola, before any other font, and
+skips bitmap fonts (Thai can pick one) and colour fonts (their emoji replace the
+icons). Beside them goes a fontconfig config **template** at
 `AppDir/etc/fonts/fonts.conf` carrying `@APPDIR@`/`@CACHE@` placeholders that
 AppRun substitutes at launch (§4.3) - an absolute path baked at build time would
 point at the host's empty `/usr/share/fonts`, since the AppImage extracts to a

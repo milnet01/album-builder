@@ -9,6 +9,7 @@ build is far too heavy for the unit suite (Spec 23 §7).
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -172,3 +173,77 @@ def test_bundled_fonts_draw_every_icon(tmp_path: Path) -> None:
     )
     assert result.returncode == 1
     assert "SHUFFLE" in result.stderr and "PLAY," not in result.stderr
+
+
+def _build_script_block(name: str) -> str:
+    script = (PROJECT_ROOT / "packaging" / "build-appimage.sh").read_text(encoding="utf-8")
+    return script.split(f"<<'{name}'\n")[1].split(f"\n{name}\n")[0] + "\n"
+
+
+def test_font_config_adds_the_computers_fonts(tmp_path: Path) -> None:
+    # Spec: INV-23-2 (MUSI-0430). The bundled fonts have no Chinese, Japanese,
+    # Korean or Thai, so those showed as boxes until the computer's own fonts
+    # were added. The bundled DejaVu Sans must still win for everything it draws.
+    if not (shutil.which("fc-match") and shutil.which("fc-list")):
+        pytest.skip("fontconfig tools are not installed")
+    dejavu = Path(subprocess.run(
+        ["fc-match", "-f", "%{file}", "DejaVu Sans"], capture_output=True, text=True, check=True
+    ).stdout)
+    if dejavu.name != "DejaVuSans.ttf":
+        pytest.skip("DejaVu Sans is not installed")
+    bundled = tmp_path / "app" / "usr" / "share" / "fonts"
+    own = tmp_path / "data" / "fonts"
+    for folder in (bundled, own):
+        folder.mkdir(parents=True)
+        shutil.copy(dejavu, folder)
+    config = _build_script_block("FONTS")
+    for folder in ("/usr/share/fonts", "/usr/local/share/fonts", "~/.fonts"):
+        assert f"<dir>{folder}</dir>" in config
+    config = config.replace("@APPDIR@", str(tmp_path / "app"))
+    config = config.replace("@CACHE@", str(tmp_path / "cache"))
+    (tmp_path / "fonts.conf").write_text(config, encoding="utf-8")
+
+    def fontconfig(*command: str) -> str:
+        return subprocess.run(
+            command, capture_output=True, text=True, check=True,
+            env={
+                "PATH": os.environ["PATH"],
+                "HOME": str(tmp_path),
+                "XDG_DATA_HOME": str(tmp_path / "data"),
+                "FONTCONFIG_FILE": str(tmp_path / "fonts.conf"),
+            },
+        ).stdout
+
+    assert str(own) in fontconfig("fc-list", ":", "file")
+    for family in ("sans-serif", "Noto Sans", "Cantarell"):
+        assert fontconfig("fc-match", "-f", "%{family[0]}", family) == "DejaVu Sans"
+    # Old bitmap fonts draw Thai badly, and colour emoji would replace the icons.
+    assert fontconfig("fc-list", ":scalable=false", "file") == ""
+    assert fontconfig("fc-list", ":color=true", "file") == ""
+
+
+def test_icon_font_leaves_chinese_and_japanese_to_real_fonts(tmp_path: Path) -> None:
+    # Spec: INV-23-2 (MUSI-0430). Symbola draws two common characters, so a title
+    # mixed two fonts. Runs the build script's own trim on a tiny font.
+    import sys
+
+    from fontTools.fontBuilder import FontBuilder
+    from fontTools.ttLib import TTFont
+    from fontTools.ttLib.tables._g_l_y_f import Glyph
+
+    chars = {0x306E: "no", 0x4E2D: "middle", 0x1F500: "shuffle"}
+    names = [".notdef", *chars.values()]
+    builder = FontBuilder(1000, isTTF=True)
+    builder.setupGlyphOrder(names)
+    builder.setupCharacterMap(chars)
+    builder.setupGlyf({name: Glyph() for name in names})
+    builder.setupHorizontalMetrics({name: (500, 0) for name in names})
+    builder.setupHorizontalHeader()
+    builder.setupPost()
+    font_file = tmp_path / "Symbola_hint.ttf"
+    builder.save(font_file)
+    subprocess.run(
+        [sys.executable, "-", str(font_file)], input=_build_script_block("TRIM"),
+        text=True, check=True,
+    )
+    assert set(TTFont(font_file).getBestCmap()) == {0x1F500}

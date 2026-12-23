@@ -8,6 +8,14 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Chinese, Japanese, Korean, Thai and similar text now shows in the Linux download.** (MUSI-0430)
+  In the AppImage, song titles and lyrics in these scripts were empty
+  boxes, on screen and in the album report. The app now also uses the
+  fonts on your computer. If your computer has no font for a script,
+  install one (for example a Noto font) and restart the app.
+
 ## [1.3.1] - 2026-12-23
 
 **Theme:** Icon buttons show their pictures again in the Linux download

@@ -191,8 +191,11 @@ for lib in $weasy_libs_optional; do copy_with_closure "$lib" optional; done
 # @APPDIR@/@CACHE@ placeholders that AppRun substitutes at launch (§4.3) - an
 # absolute path baked here would point at the host's (empty) /usr/share/fonts.
 mkdir -p "$APPDIR/usr/share/fonts" "$APPDIR/etc/fonts"
-# Symbola draws the button icons DejaVu Sans lacks (MUSI-0428). The alias keeps
-# DejaVu Sans the font for text.
+# Symbola draws the button icons DejaVu Sans lacks (MUSI-0428). The computer's own
+# fonts draw the scripts neither has, such as Chinese (MUSI-0430). DejaVu Sans and
+# Symbola come first, so the icons and the report look the same on every computer.
+# Bitmap fonts are skipped because Thai can pick one; colour fonts are skipped
+# because their emoji replace the icons.
 cp -uL /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
     /usr/share/fonts/truetype/ancient-scripts/Symbola_hint.ttf "$APPDIR/usr/share/fonts/"
 cat > "$APPDIR/etc/fonts/fonts.conf" <<'FONTS'
@@ -200,12 +203,39 @@ cat > "$APPDIR/etc/fonts/fonts.conf" <<'FONTS'
 <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
 <fontconfig>
   <dir>@APPDIR@/usr/share/fonts</dir>
+  <dir>/usr/share/fonts</dir>
+  <dir>/usr/local/share/fonts</dir>
+  <dir prefix="xdg">fonts</dir>
+  <dir>~/.fonts</dir>
   <cachedir>@CACHE@/album-builder-fontconfig</cachedir>
+  <selectfont>
+    <rejectfont>
+      <pattern><patelt name="scalable"><bool>false</bool></patelt></pattern>
+      <pattern><patelt name="color"><bool>true</bool></patelt></pattern>
+    </rejectfont>
+  </selectfont>
   <match target="pattern">
-    <edit name="family" mode="append_last"><string>DejaVu Sans</string></edit>
+    <edit name="family" mode="prepend_first" binding="strong">
+      <string>DejaVu Sans</string>
+      <string>Symbola</string>
+    </edit>
   </match>
 </fontconfig>
 FONTS
+# Symbola has a stray Japanese and a stray Chinese letter. Drop them, or a title
+# would mix its drawing of those two with the computer's font for the rest.
+"$PYBIN" - "$APPDIR/usr/share/fonts/Symbola_hint.ttf" <<'TRIM'
+import sys
+
+from fontTools.ttLib import TTFont
+
+font = TTFont(sys.argv[1])
+for table in font["cmap"].tables:
+    for char in list(table.cmap):
+        if 0x3040 <= char <= 0x30FF or 0x4E00 <= char <= 0x9FFF:
+            del table.cmap[char]
+font.save(sys.argv[1])
+TRIM
 # Stop the build when an icon has no bundled font: it would show as an empty box.
 "$PYBIN" - "$APPDIR/usr/share/fonts" <<'ICONS'
 import sys
