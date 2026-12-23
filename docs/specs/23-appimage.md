@@ -290,8 +290,9 @@ jobs:
 ```
 
 A manual run naming a `tag` attaches its AppImage to that published release,
-after checking that the app source equals the tag's; without one it only builds
-and tests.
+after checking that the app source equals the tag's; without one it builds
+and tests, publishes nothing, and keeps the AppImage downloadable from the run
+for a week.
 
 Steps: checkout; run `packaging/build-appimage.sh` (Docker is preinstalled on
 GitHub runners, so the script's `ubuntu:22.04` build container runs directly - no

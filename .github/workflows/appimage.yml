@@ -7,7 +7,8 @@ name: AppImage
 # (INV-23-9: no build stages of its own).
 # A re-run uses the tag's own copy of the build files, so after fixing one, run
 # this by hand on main naming the published tag: it attaches the AppImage there.
-# A manual run without a tag builds and tests, and publishes nothing.
+# A manual run without a tag builds and tests, and publishes nothing; its
+# AppImage stays downloadable from the run for a week.
 
 on:
   push:
@@ -121,6 +122,16 @@ jobs:
             -O appimagelint.AppImage
           chmod +x appimagelint.AppImage
           ./appimagelint.AppImage --appimage-extract-and-run "$app"
+
+      - name: Keep the AppImage for a manual test (non-tag runs)
+        # Lets the real build be opened and looked at before its tag
+        # (gh run download).
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: appimage
+          path: dist/AlbumBuilder-*-x86_64.AppImage
+          retention-days: 7
 
       - name: Upload the AppImage and its .zsync file to the Release
         if: startsWith(github.ref, 'refs/tags/')
