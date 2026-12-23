@@ -24,7 +24,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from jinja2 import Environment, FileSystemLoader, select_autoescape
+from jinja2 import Environment, FileSystemLoader
 from PyQt6.QtCore import QLocale
 
 from album_builder.i18n import RTL, current_language, tr
@@ -236,7 +236,9 @@ def _build_album_context(album: Any, library: Any, *, with_media: bool = True) -
 def _jinja_env() -> Environment:
     env = Environment(
         loader=FileSystemLoader(str(TEMPLATE_DIR)),
-        autoescape=select_autoescape(["html", "xml"]),
+        # Tags and lyrics come from song files other people made. Always on:
+        # select_autoescape goes by the file ending and misses ".html.j2".
+        autoescape=True,
         keep_trailing_newline=True,
     )
     # Spec 25: the template's fixed text is translated through `_`.
@@ -271,14 +273,19 @@ def render_html(
         "dir": "rtl" if current_language() in RTL else "ltr",
         "artist_view": artist_view,
     })
-    return template.render(**ctx)
+    # A song file name that is not real text would stop the report being saved.
+    return template.render(**ctx).encode("utf-8", "replace").decode("utf-8")
 
 
 def render_pdf_from_html(html: str) -> bytes:
     """WeasyPrint render. Lazy-imported to keep test suites that mock the
     full pipeline cheap and to defer the system-deps cost."""
     from weasyprint import HTML
-    return HTML(string=html).write_pdf()
+    from weasyprint.urls import URLFetcher
+
+    # The report holds its pictures as data: addresses. Nothing in it may pull in
+    # a file from this computer or the network: the PDF is made to be shared.
+    return HTML(string=html, url_fetcher=URLFetcher(allowed_protocols=("data",))).write_pdf()
 
 
 def _filename_for(album: Any, today: date, *, artist_view: bool = False) -> tuple[str, str]:
