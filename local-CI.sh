@@ -47,6 +47,11 @@ if [[ "${1:-}" == "--docs" ]]; then
   exit 0
 fi
 
+# Tell `quiet-machine queue` how far this run is. It does nothing in CI, on a
+# machine without the tool, or outside a queued job.
+tasks() { command -v quiet-machine >/dev/null && quiet-machine tasks "$1" || true; }
+tasks 4
+
 # CI builds a fresh venv from requirements-dev.txt on every run, and those
 # carry floors only, so CI always tests the newest release of every
 # dependency. Bring the local venv to the same versions first, or a new
@@ -72,6 +77,7 @@ if [[ -z "${CI:-}" ]]; then
     printf '%s\n' "$upgrade_out" | tail -n 3
   fi
 fi
+tasks +1
 
 echo "== environment =="
 "$PY" --version
@@ -79,10 +85,12 @@ echo "== environment =="
 
 echo "== ruff (lint: E,F,W,I,B,UP,RUF) =="
 "$PY" -m ruff check src/ tests/ tools/
+tasks +1
 
 # Cheap, and a code push can move a file that a doc links to.
 echo "== markdown links =="
 "$PY" tools/check_md_links.py
+tasks +1
 
 echo "== pytest (full suite) =="
 # tests/conftest.py sets QT_QPA_PLATFORM=offscreen via setdefault at import
@@ -120,5 +128,6 @@ else
     echo "local-CI:   go unchecked. Install the dbus package to close this."
     QT_QPA_PLATFORM=offscreen "$PY" -m pytest "${pytest_args[@]}"
 fi
+tasks +1
 
 echo "== local-CI: PASSED =="

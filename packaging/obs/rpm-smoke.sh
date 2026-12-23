@@ -95,9 +95,14 @@ repo=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 out=$(mktemp -d "${RPM_SMOKE_SCRATCH:-$repo/.rpm-smoke}.XXXXXX")
 trap 'rm -rf "$out"' EXIT
 self=/src/packaging/obs/rpm-smoke.sh
+# Tell `quiet-machine queue` how far this run is (no-op without the tool).
+tasks() { command -v quiet-machine >/dev/null && quiet-machine tasks "$1" || true; }
+tasks 2
 # label=disable: SELinux hosts (Tumbleweed) otherwise deny the container the
 # read-only checkout; relabelling with :Z would rewrite the repo's labels.
 
 "$engine" run --rm --security-opt label=disable -v "$repo:/src:ro" -v "$out:/out" "$IMAGE" bash "$self" --stage-build
+tasks +1
 "$engine" run --rm --security-opt label=disable -v "$repo:/src:ro" -v "$out:/out" "$IMAGE" bash "$self" --stage-install
+tasks +1
 echo "rpm-smoke: all checks passed"

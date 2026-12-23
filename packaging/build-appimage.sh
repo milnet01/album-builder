@@ -71,7 +71,11 @@ print(max(found)[1])' "$PYTHON_APPIMAGE_ASSET_RE"
     # label=disable lets the container read the bind-mounted repo without a
     # recursive SELinux relabel of the host files (needed for rootless podman on
     # SELinux-labelled hosts; a harmless no-op on the CI runner).
-    exec "$runtime" run --rm \
+    # Tell `quiet-machine queue` how far the build is (no-op without the tool): each
+    # stage line after the first, and the last line, means one stage ended.
+    tasks() { command -v quiet-machine >/dev/null && quiet-machine tasks "$1" || true; }
+    tasks 6
+    "$runtime" run --rm \
         --security-opt label=disable \
         -e _ALBUM_BUILDER_IN_CONTAINER=1 \
         -e CHOWN_OUTPUT="$chown_output" \
@@ -83,7 +87,12 @@ print(max(found)[1])' "$PYTHON_APPIMAGE_ASSET_RE"
         -v "$REPO_ROOT:/src:ro" \
         -v "$REPO_ROOT/dist:/out:rw" \
         "$BASE_IMAGE" \
-        bash /src/packaging/build-appimage.sh
+        bash /src/packaging/build-appimage.sh |
+        while IFS= read -r line; do
+            printf '%s\n' "$line"
+            case "$line" in "stage "[2-6]:*|"done: "*) tasks +1 ;; esac
+        done
+    exit
 fi
 
 # =============================================================================
