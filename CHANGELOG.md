@@ -8,9 +8,13 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-23
+
+**Theme:** A mini player, and playlists that fill themselves
+
 ### Added
 
-- **Smart playlists that fill themselves from your rules** (MUSI-0356)
+- **Smart playlists that fill themselves from your rules** (part of MUSI-0356)
   In the Player tab, "New smart" makes a playlist from rules you
   choose, such as "Genre is Jazz" and "Year is less than 1990", or
   "Date added is in the last 30 days". Pick whether a song must match
@@ -25,17 +29,17 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
   Ctrl+Shift+M) shrinks Album Builder into a small window. It shows the
   cover, song and artist, Back / Play / Next, a progress bar, volume and
   the heart, and stays above your other windows; the 📌 pin turns that
-  off. The ⤢ button brings the full window back. If you close the app
-  from the mini player, it opens as the mini player next time, in the
-  same spot.
+  off. The ⤢ button, or Ctrl+Shift+M again, brings the full window
+  back. If you close the app from the mini player, it opens as the mini
+  player next time, in the same spot.
 
-- **Browse your library by artist or album** (MUSI-0356)
+- **Browse your library by artist or album** (part of MUSI-0356)
   A new Group menu next to the search box. Pick "By artist" or
   "By album" and a list of names appears beside your songs. Click
   a name to see only those songs; the search box still works within
   them. "All songs" brings everything back.
 
-- **Favourite hearts, play counts, and three lists that fill themselves** (MUSI-0356)
+- **Favourite hearts, play counts, and three lists that fill themselves** (part of MUSI-0356)
   In the Player tab, click the heart beside a song, or on the
   now-playing card, to mark it as a favourite. Right-click a song to
   do the same. A new Plays column counts how often you have really
@@ -71,7 +75,7 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
 
 ### Changed
 
-- **Help wanted: native speakers to check the translations** (MUSI-0369)
+- **Help wanted: native speakers to check the translations**
   The README now asks speakers of Afrikaans, Arabic, Hebrew,
   Spanish, French, German and Portuguese to report wording that
   reads wrongly, on GitHub. A new CONTRIBUTING.md explains how,

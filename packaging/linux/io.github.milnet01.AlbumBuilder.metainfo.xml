@@ -40,6 +40,17 @@
     <category>Audio</category>
   </categories>
   <releases>
+    <release version="1.3.0" date="2026-12-23">
+      <description>
+        <p>A mini player, and playlists that fill themselves. Shrink the app
+        into a small window that stays above your others. Make smart playlists
+        from rules you choose, such as "Genre is Jazz". Mark favourite songs
+        with a heart, see how often you play each one, and browse by artist
+        or album. Changes to your playlists are no longer lost when you close
+        the app straight after making them, and opening them with an older
+        copy of the app no longer replaces them.</p>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-11-18">
       <description>
         <p>The Linux AppImage can update itself. Once a day it asks whether a

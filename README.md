@@ -16,11 +16,12 @@ right.](docs/screenshots/album-builder-curate.png)
 
 ## Status
 
-**v1.2.0 (2026-11-18): self-update on Linux.**
-Once a day the Linux AppImage asks whether a newer version is out,
-and asks you before installing anything. It only installs a download
-it can prove came from this project. The Windows download does not
-update itself yet.
+**v1.3.0 (2026-12-23): a mini player, and playlists that fill themselves.**
+One click shrinks the app into a small window that stays above your
+others. Smart playlists fill themselves from rules you choose. You can
+mark favourite songs with a heart, and browse by artist or album. On
+Windows there is now an installer, and a copy it installs updates itself.
+Version 1.2.0 taught the Linux AppImage to update itself, asking you first.
 Version 1.1.0 brought back your song, your place in it and the play
 queue when you reopen the app. Version 1.0.0 added undoing a removed song with Ctrl+Z and
 printed album reports on white paper. The 0.9 releases brought finding songs you have twice
