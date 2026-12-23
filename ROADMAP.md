@@ -652,9 +652,12 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.
 
-- 📋 [MUSI-0422] **Import and export playlists as M3U, XSPF and PLS.**
+- ✅ [MUSI-0422] **Import and export playlists as M3U, XSPF and PLS.**
   Clementine: "import and export M3U, XSPF, PLS, ASX and WPL." Saved
   playlists only; songs outside the library are listed, not copied.
+  Done 2026-12-23. File menu; Spec 17 Playlist files, TC-17-32 to
+  TC-17-37. mpv plays the exported M3U8 and PLS, VLC opens the XSPF.
+  Entries outside the library are named in a message and left out.
   **Layman:** Bring playlists in from other music players, and send yours out to them.
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.
@@ -778,7 +781,7 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
 - 📋 [MUSI-0433] **Release 1.4.0.**
   Waiting-on: user (publish 1.4.0 now?, 2026-12-23).
   Recommended: yes, once GitHub CI is green on main. It has new features
-  (stop after this song, CUE sheet) and the AppImage fixes MUSI-0430 to
+  (stop after this song, CUE sheet, playlist files) and the AppImage fixes MUSI-0430 to
   MUSI-0432, so 1.4.0 rather than 1.3.2. Run cut-release.
   **Layman:** Publish the finished changes so people can download them.
   Kind: release.

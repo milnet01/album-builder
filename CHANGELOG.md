@@ -10,6 +10,12 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
 
 ### Added
 
+- **Swap playlists with other music players.** (MUSI-0422)
+  File > Import Playlist brings in an M3U, XSPF or PLS file, using the
+  songs you already have and listing any you don't. File > Export Playlist
+  saves the selected playlist for another player. Your song files are never
+  copied or changed.
+
 - **A CUE sheet with every album.** (MUSI-0419)
   The album's folder now also holds playlist.cue, a track list that
   CD-burning programs can read. Albums of up to 99 songs get one. An album
