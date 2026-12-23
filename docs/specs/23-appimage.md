@@ -151,24 +151,31 @@ container):
 ### 4.2 WeasyPrint native library bundling
 
 `weasyprint/text/ffi.py` dlopens these shared objects on Linux, verified against
-the installed WeasyPrint 69.0 - **five required** plus one optional:
+the installed WeasyPrint 70.0. The bundle requires all of them:
 
 ```
-libgobject-2.0.so.0        # required
-libpango-1.0.so.0          # required
-libpangoft2-1.0.so.0       # required
-libharfbuzz.so.0           # required
-libfontconfig.so.1         # required
-libharfbuzz-subset.so.0    # OPTIONAL - WeasyPrint loads it allow_fail=True (font
-                           #   subsetting); ubuntu:22.04's harfbuzz 2.7.4 does not
-                           #   ship it, so it is bundled if present, skipped if not
+libgobject-2.0.so.0
+libpango-1.0.so.0
+libpangoft2-1.0.so.0
+libharfbuzz.so.0
+libfontconfig.so.1
+libharfbuzz-subset.so.0    # WeasyPrint renders without it, but slowly for a large
+                           #   font such as a Chinese one, and warns that a future
+                           #   version will require it
 ```
 
-WeasyPrint 69 does **not** load Cairo or GDK-PixBuf (it renders PDF itself); the
+WeasyPrint also tries `libharfbuzz-vector.so.0`, for colour fonts only. The font
+config below skips those, so it is not bundled.
+
+`ubuntu:22.04` has no `libharfbuzz-subset`, and it must match `libharfbuzz`. So
+stage 4 builds both from one pinned, checksummed HarfBuzz release (INV-23-10) and
+installs them over Ubuntu's copy. FreeType, GLib and Graphite support are on, as in
+Ubuntu's build.
+
+WeasyPrint does **not** load Cairo or GDK-PixBuf (it renders PDF itself); the
 roadmap's "Cairo / GDK-PixBuf" entries are stale and are not bundled. Inside the
 `ubuntu:22.04` container (§4.1), the build `apt-get install`s the packages that
-provide the five required libraries (`libharfbuzz-subset0` is not a 22.04
-package), copies each `.so` plus its transitive ELF dependency closure (resolved
+provide the other libraries, copies each `.so` plus its transitive ELF dependency closure (resolved
 with `ldd`) into `AppDir/usr/lib`. It **also** bundles the glib companions
 `libgthread-2.0.so.0` / `libgio-2.0.so.0` / `libgmodule-2.0.so.0`: Qt (in the
 PyQt6 wheel) links them but the WeasyPrint libraries' `ldd` closure does not pull
@@ -191,8 +198,8 @@ point at the host's empty `/usr/share/fonts`, since the AppImage extracts to a
 runtime-random path - so WeasyPrint has a discoverable font at runtime
 (mirrors the `ci.yml` "Install system libraries" step, which installs the same
 Pango stack + font for the `slow` render tests - naming `libpango-1.0-0` +
-`libpangoft2-1.0-0` + `fonts-dejavu-core` explicitly and pulling the rest of the
-six in transitively).
+`libpangoft2-1.0-0` + `fonts-dejavu-core` explicitly and pulling the rest in
+transitively).
 
 ### 4.3 AppRun and runtime environment
 
@@ -308,7 +315,7 @@ base GL/EGL libraries a real desktop has, so the AppImage is not *run* here):
 `grep` that stage 1 reads `version.py` (INV-23-3 source), then
 `--appimage-extract` and assert over `squashfs-root` - no `pyproject.toml` and no
 `ALBUM_BUILDER_DEV_MODE` in `AppRun` (INV-23-4), no `torch`/`whisperx` directory
-(INV-23-5), the five required §4.2 sonames in `usr/lib` plus `etc/fonts/fonts.conf`
+(INV-23-5), the required §4.2 sonames in `usr/lib` plus `etc/fonts/fonts.conf`
 and a bundled font (INV-23-2 presence). INV-23-6's real-bundle
 `desktop-file-validate` runs inside the build script at stage 5, not here. Then
 the **definitive run, inside a clean container** (the canonical AppImage test):
@@ -350,7 +357,7 @@ requires it) - see §9.
   a bundle missing a lib can fall back to a system copy on the runner and still
   pass): (a) `./dist/AlbumBuilder-<version>-x86_64.AppImage --selftest` -> exits 0
   after a non-empty PDF; (b) the extracted `squashfs-root/usr/lib` contains the
-  five required §4.2 sonames; AND (c) `squashfs-root/etc/fonts/fonts.conf` plus at
+  required §4.2 sonames; AND (c) `squashfs-root/etc/fonts/fonts.conf` plus at
   least one bundled font file exist - the font half, because `--selftest` can
   render with a *system* font (verified: WeasyPrint writes a non-empty PDF with no
   bundled font), so its pass alone does not prove the bundle's font is present.
@@ -358,7 +365,7 @@ requires it) - see §9.
   workflow runs (a) inside a **clean `ubuntu:22.04`** with no
   WeasyPrint/Pango stack installed (§4.5) - the definitive dynamic proof, since
   there a missing bundled lib or font has no system copy to borrow. *Breaks when:*
-  any of the five required §4.2 libraries or its transitive closure is missing
+  any of the required §4.2 libraries or its transitive closure is missing
   from `AppDir/usr/lib`, or the bundled font / `fonts.conf` is absent.
 - **INV-23-3** - The AppImage version matches the runtime single source. *Test:*
   both - (a) the `--version` output equals the `<version>` field of the produced
@@ -419,12 +426,13 @@ requires it) - see §9.
 - **INV-23-10** - The build's own **tooling** is pinned to an immutable
   reference: the base image as `ubuntu:22.04@sha256:...` (the `:22.04` tag kept so
   INV-23-7's floor grep still resolves, the `@sha256` digest for the pin), and
-  `python-appimage` / `appimagetool` each by a version tag or checksummed asset.
+  `python-appimage` / `appimagetool` / HarfBuzz's source each by a version tag or
+  checksummed asset.
   The app's own `pip` dependencies are deliberately NOT pinned here - they follow
   the project's floors-only dependency-currency policy (latest-resolving by design;
   `requirements.txt` carries floors, no caps), a separate documented trust posture,
   not a gap in this one. *Test:* inspect the actual pin lines in
-  `packaging/build-appimage.sh` (the `BASE_IMAGE`/`PYTHON_APPIMAGE_*`/`APPIMAGETOOL_VERSION`
+  `packaging/build-appimage.sh` (the `BASE_IMAGE`/`PYTHON_APPIMAGE_*`/`APPIMAGETOOL_VERSION`/`HARFBUZZ_*`
   assignments and the tool `wget` URLs, not mere name mentions) - the `BASE_IMAGE`
   assignment carries `@sha256:`, and each tool is fetched by a version tag or a
   checksummed asset; no line uses `:latest`, `HEAD`, or a branch name.
@@ -582,7 +590,7 @@ only this catcher.
 | INV-23-1 (arg path) | `tests/test_TC_23_appimage.py::test_version_flag` (TC-23-01) |
 | INV-23-1 (real bundle) | `appimage.yml` `--version` inside a clean `ubuntu:22.04` (the headless runner lacks the base GL/EGL libs to run it; CI-only) |
 | INV-23-2 (render probe) | `test_TC_23_appimage.py::test_selftest` (TC-23-02, `slow`) |
-| INV-23-2 (real bundle libs + font) | `appimage.yml`: structural presence of the five required `usr/lib` sonames + `etc/fonts/fonts.conf` + a font, AND `--selftest` inside a clean `ubuntu:22.04` with no Pango stack (the definitive check - no system copy to borrow) |
+| INV-23-2 (real bundle libs + font) | `appimage.yml`: structural presence of the required `usr/lib` sonames + `etc/fonts/fonts.conf` + a font, AND `--selftest` inside a clean `ubuntu:22.04` with no Pango stack (the definitive check - no system copy to borrow) |
 | INV-23-3 | `appimage.yml` filename-vs-`--version` assertion (in the clean container) + a static grep on the runner that stage 1 reads `version.py` (CI-only) |
 | INV-23-4 | `appimage.yml` `find ... pyproject.toml` + `! grep -q ALBUM_BUILDER_DEV_MODE AppRun` over the extracted AppDir - **CI-only** |
 | INV-23-5 | `appimage.yml` `find ... torch/whisperx` over the extracted AppDir - **CI-only** |

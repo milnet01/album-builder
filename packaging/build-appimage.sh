@@ -20,6 +20,8 @@ PYTHON_APPIMAGE_TAG="python3.13"                                     # niess/pyt
 # with an exact one.
 PYTHON_APPIMAGE_ASSET_RE='^python3\.13\.([0-9]+)-cp313-cp313-manylinux2014_x86_64\.AppImage$'
 APPIMAGETOOL_VERSION="1.9.1"                                         # AppImage/appimagetool latest stable
+HARFBUZZ_VERSION="15.2.0"                                            # harfbuzz/harfbuzz latest stable; a new version needs its new checksum
+HARFBUZZ_SHA256="e2ec49090744383cdbe7df808c1cedaafba06a97be8dc4211fe546ba585f12cb"
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
@@ -118,7 +120,9 @@ apt-get install -y -qq --no-install-recommends \
     ca-certificates wget file desktop-file-utils patchelf \
     libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libfontconfig1 libglib2.0-0 \
     libva2 libva-drm2 \
-    fonts-dejavu-core fonts-symbola >/dev/null
+    fonts-dejavu-core fonts-symbola \
+    g++ meson ninja-build pkg-config xz-utils \
+    libfreetype-dev libglib2.0-dev libgraphite2-dev >/dev/null
 
 # --- Stage 2: python-appimage manylinux CPython -> relocatable AppDir. ----------
 echo "stage 2: fetching $PYTHON_APPIMAGE_ASSET"
@@ -149,13 +153,33 @@ cp -a "$SRC/src/album_builder" "$SITE/"
 
 # --- Stage 4: bundle WeasyPrint's native library closure + font (INV-23-2). -----
 echo "stage 4: bundling native libraries"
+# WeasyPrint makes a PDF with a large font, such as a Chinese one, far faster with
+# libharfbuzz-subset, which ubuntu:22.04 does not have (MUSI-0431). It must match
+# libharfbuzz, so build both, over Ubuntu's copy: then ldd and ldconfig can only
+# find this one. FreeType, GLib and Graphite are on, as in Ubuntu's own build.
+wget -q "https://github.com/harfbuzz/harfbuzz/releases/download/${HARFBUZZ_VERSION}/harfbuzz-${HARFBUZZ_VERSION}.tar.xz" \
+    -O "$BUILD/harfbuzz.tar.xz"
+echo "$HARFBUZZ_SHA256  $BUILD/harfbuzz.tar.xz" | sha256sum -c --quiet
+mkdir "$BUILD/harfbuzz"
+tar -xf "$BUILD/harfbuzz.tar.xz" -C "$BUILD/harfbuzz" --strip-components=1
+if ! {
+    meson setup "$BUILD/harfbuzz/build" "$BUILD/harfbuzz" \
+        --prefix=/usr --libdir="lib/$(gcc -dumpmachine)" --buildtype=release \
+        --auto-features=disabled -Dsubset=enabled \
+        -Dfreetype=enabled -Dglib=enabled -Dgraphite2=enabled \
+        -Dtests=disabled -Dutilities=disabled \
+        -Draster=disabled -Dvector=disabled -Dgpu=disabled &&
+    ninja -C "$BUILD/harfbuzz/build" install
+} >"$BUILD/harfbuzz.log" 2>&1; then
+    tail -40 "$BUILD/harfbuzz.log" >&2
+    echo "stage 4: the HarfBuzz build failed" >&2
+    exit 1
+fi
+ldconfig
 mkdir -p "$APPDIR/usr/lib"
-# The five libraries WeasyPrint requires, plus libharfbuzz-subset.so.0 which it
-# loads with allow_fail=True (font subsetting; PDFs still render without it) and
-# which ubuntu:22.04's harfbuzz 2.7.4 does not ship - so it is bundled if present,
-# skipped if not (INV-23-2).
+# The libraries WeasyPrint loads by name (INV-23-2).
 weasy_libs_required="libgobject-2.0.so.0 libpango-1.0.so.0 libpangoft2-1.0.so.0 \
-libharfbuzz.so.0 libfontconfig.so.1"
+libharfbuzz.so.0 libharfbuzz-subset.so.0 libfontconfig.so.1"
 # glib companions that Qt (bundled in the PyQt6 wheel) links but the WeasyPrint
 # libraries' ldd closure does not pull - and which are not host/driver libs, so
 # they belong in the bundle (e.g. libgthread, else `import PyQt6.QtCore` fails).
@@ -163,16 +187,14 @@ qt_glib_required="libgthread-2.0.so.0 libgio-2.0.so.0 libgmodule-2.0.so.0"
 # libQt6Multimedia links these; a desktop without video acceleration lacks them,
 # and then the app cannot start.
 qt_va_required="libva.so.2 libva-drm.so.2"
-weasy_libs_optional="libharfbuzz-subset.so.0"
 # Copy each named soname plus its ldd closure, minus the driver/core libraries
 # that must come from the host (libGL is driver-coupled; libc/ld are the base).
 copy_with_closure() {
-    local soname="$1" optional="${2:-}" src
+    local soname="$1" src
     # Take the first match but read to the end: an awk `exit` closes the pipe
     # early, ldconfig dies of SIGPIPE, and pipefail stops the build (exit 141).
     src="$(ldconfig -p | awk -v n="$soname" '$1==n && !found {print $NF; found=1}')"
     if [ -z "$src" ]; then
-        [ -n "$optional" ] && { echo "stage 4: $soname absent (optional) - skipping" >&2; return 0; }
         echo "stage 4: $soname not found after apt-get" >&2; exit 1
     fi
     cp -uL "$src" "$APPDIR/usr/lib/"
@@ -185,7 +207,6 @@ copy_with_closure() {
     done
 }
 for lib in $weasy_libs_required $qt_glib_required $qt_va_required; do copy_with_closure "$lib"; done
-for lib in $weasy_libs_optional; do copy_with_closure "$lib" optional; done
 # Font + a fontconfig config TEMPLATE. The bundled font dir is only known at
 # runtime (the AppImage extracts to a random path), so the template carries
 # @APPDIR@/@CACHE@ placeholders that AppRun substitutes at launch (§4.3) - an

@@ -247,3 +247,27 @@ def test_icon_font_leaves_chinese_and_japanese_to_real_fonts(tmp_path: Path) -> 
         text=True, check=True,
     )
     assert set(TTFont(font_file).getBestCmap()) == {0x1F500}
+
+
+def test_bundles_a_pinned_harfbuzz_with_its_subset_library() -> None:
+    # Spec: INV-23-2, INV-23-10 (MUSI-0431). Without libharfbuzz-subset a PDF
+    # with Chinese text took about 14 s. ubuntu:22.04 has no such package, so the
+    # script builds a pinned HarfBuzz and must stop if the library is missing.
+    import re
+
+    import yaml
+
+    script = (PROJECT_ROOT / "packaging" / "build-appimage.sh").read_text(encoding="utf-8")
+    assert re.search(r'^HARFBUZZ_VERSION="\d+\.\d+\.\d+"', script, re.M)
+    assert re.search(r'^HARFBUZZ_SHA256="[0-9a-f]{64}"', script, re.M)
+    assert "sha256sum -c" in script
+    required = re.search(r'^weasy_libs_required="([^"]*)"', script, re.M)
+    assert required and "libharfbuzz-subset.so.0" in required.group(1)
+    workflow = yaml.safe_load(
+        (PROJECT_ROOT / ".github" / "workflows" / "appimage.yml").read_text(encoding="utf-8")
+    )
+    verify = next(
+        s for s in workflow["jobs"]["appimage"]["steps"]
+        if s.get("name", "").startswith("Verify the extracted bundle")
+    )
+    assert "libharfbuzz-subset.so.0" in verify["run"].split("for so in")[1].split("; do")[0]
