@@ -271,12 +271,16 @@ class UpdateController(QObject):
         worker.start()
 
     def _on_progress(self, received: int, total: int) -> None:
-        if self._progress is not None:
-            self._progress.setValue(min(received, total))
-            self._progress.setLabelText(tr(
-                "Downloaded {done} of {total} MB",
-                done=f"{received / 1e6:.1f}", total=f"{total / 1e6:.1f}",
-            ))
+        progress = self._progress
+        if progress is None or progress.wasCanceled():
+            return
+        progress.setLabelText(tr(
+            "Downloaded {done} of {total} MB",
+            done=f"{received / 1e6:.1f}", total=f"{total / 1e6:.1f}",
+        ))
+        # Last: on a modal dialog this handles waiting events, and one of them
+        # may be the end of the download, which clears self._progress.
+        progress.setValue(min(received, total))
 
     def _on_install_done(self, error: str, worker: InstallWorker, on_success) -> None:
         self._install_worker = None

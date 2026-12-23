@@ -62,6 +62,7 @@ def _starters() -> list[SmartPlaylist]:
 
 class SmartPlaylistStore(QObject):
     changed = pyqtSignal()
+    save_failed = pyqtSignal(str)  # error text; the edit is still pending
 
     def __init__(
         self,
@@ -75,6 +76,7 @@ class SmartPlaylistStore(QObject):
         self._watcher = library_watcher
         self._history = history
         self._writer = DebouncedWriter(parent=self)
+        self._writer.failed.connect(self.save_failed)
         self._corrupt_backed_up = False
         self.load_failed = False
         self.read_only = False

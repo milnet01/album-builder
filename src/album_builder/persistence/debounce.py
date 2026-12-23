@@ -11,12 +11,14 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Hashable
 
-from PyQt6.QtCore import QObject, QTimer
+from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 logger = logging.getLogger(__name__)
 
 
 class DebouncedWriter(QObject):
+    failed = pyqtSignal(str)  # a write failed; it stays pending for flush_all
+
     def __init__(self, *, idle_ms: int = 250, parent: QObject | None = None):
         super().__init__(parent)
         self._idle_ms = idle_ms
@@ -45,12 +47,13 @@ class DebouncedWriter(QObject):
             return
         try:
             fn()
-        except Exception:
+        except Exception as exc:
             # Spec 10 §Errors: "Disk full -> toast and retry on next mutation."
-            # We log here; the consumer wires user-facing surfacing on top.
-            # Without this guard, exceptions escape into Qt's slot dispatcher
-            # and silently drop the write.
+            # The window shows the toast from `failed`. Kept pending, so quitting
+            # tries once more too, unless fn itself scheduled a newer write.
             logger.exception("DebouncedWriter callback failed for key=%r", key)
+            self._pending.setdefault(key, fn)
+            self.failed.emit(str(exc))
 
     def cancel(self, key: Hashable) -> None:
         """Drop a pending callback for ``key`` without firing it.
@@ -71,7 +74,5 @@ class DebouncedWriter(QObject):
             timer.deleteLater()
 
     def flush_all(self) -> None:
-        for key, timer in list(self._timers.items()):
-            if timer.isActive():
-                timer.stop()
-                self._fire(key)
+        for key in list(self._pending):
+            self._fire(key)

@@ -342,5 +342,7 @@
  "Songs copied: {count}": "Kopierte Titel: {count}",
  "They are in {folder}.": "Sie sind in {folder}.",
  "Nothing was left there.": "Dort wurde nichts zurückgelassen.",
- "Part of the copy is still in {folder}.": "Ein Teil der Kopie ist noch in {folder}."
+ "Part of the copy is still in {folder}.": "Ein Teil der Kopie ist noch in {folder}.",
+ "Cannot delete album": "Album kann nicht gelöscht werden",
+ "Your last changes could not be saved: {error}. The app will try again after your next change and when you close it.": "Deine letzten Änderungen konnten nicht gespeichert werden: {error}. Die App versucht es nach deiner nächsten Änderung und beim Schließen erneut."
 }

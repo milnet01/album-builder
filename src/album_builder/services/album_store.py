@@ -118,6 +118,7 @@ class AlbumStore(QObject):
     album_removed = pyqtSignal(object)          # UUID
     album_renamed = pyqtSignal(object)          # Album
     current_album_changed = pyqtSignal(object)  # UUID | None
+    save_failed = pyqtSignal(str)              # error text; the edit is still pending
 
     def __init__(self, albums_dir: Path, *, parent: QObject | None = None):
         super().__init__(parent)
@@ -127,6 +128,7 @@ class AlbumStore(QObject):
         self._folders: dict[UUID, Path] = {}
         self._current_id: UUID | None = None
         self._writer = DebouncedWriter(parent=self)
+        self._writer.failed.connect(self.save_failed)
         # Spec 08 §`_commit_export` drift-detection: albums flagged
         # `needs_regen` get a fresh export pass on the next mutation.
         # Set in `rescan()` self-heal when staging was wiped or symlink

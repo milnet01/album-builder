@@ -14,7 +14,7 @@ import platformdirs
 from album_builder.domain.release_manifest import parse_version
 from album_builder.i18n import SUPPORTED
 from album_builder.persistence.album_io import _from_iso, _to_iso
-from album_builder.persistence.atomic_io import atomic_write_text
+from album_builder.persistence.atomic_io import atomic_write_text, backup_corrupt_file
 from album_builder.persistence.schema import (
     Migration,
     SchemaTooNewError,
@@ -130,6 +130,12 @@ def settings_path() -> Path:
     return settings_dir() / "settings.json"
 
 
+def _parse_settings(raw: bytes) -> object:
+    """The file's JSON value; raises ValueError. People edit this file by hand,
+    and some editors start it with a byte-order mark."""
+    return json.loads(raw.decode("utf-8-sig"))
+
+
 def _read_settings_dict() -> dict:
     """Read settings.json as a dict; return ``{}`` on any failure.
 
@@ -138,15 +144,15 @@ def _read_settings_dict() -> dict:
     """
     path = settings_path()
     try:
-        raw = path.read_text(encoding="utf-8")
+        raw = path.read_bytes()
     except FileNotFoundError:
         return {}
     except OSError as exc:
         logger.warning("settings.json: unreadable (%s); falling back to default", exc)
         return {}
     try:
-        data = json.loads(raw)
-    except json.JSONDecodeError as exc:
+        data = _parse_settings(raw)
+    except ValueError as exc:  # not JSON, or not UTF-8
         logger.warning("settings.json: malformed JSON (%s); falling back to default", exc)
         return {}
     if not isinstance(data, dict):
@@ -236,6 +242,17 @@ def _write_settings(data: dict) -> None:
     if written_by_newer(path, SETTINGS_SCHEMA_VERSION):
         logger.warning("settings.json: written by a newer Album Builder; not saving over it")
         return
+    # The caller built `data` from what could be read. Keep a file that could not.
+    try:
+        if not isinstance(_parse_settings(path.read_bytes()), dict):
+            backup_corrupt_file(path)
+    except FileNotFoundError:
+        pass
+    except OSError as exc:
+        logger.warning("settings.json: unreadable (%s); not saving over it", exc)
+        return
+    except ValueError:
+        backup_corrupt_file(path)
     data["schema_version"] = SETTINGS_SCHEMA_VERSION
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_text(path, json.dumps(data, indent=2, sort_keys=True))

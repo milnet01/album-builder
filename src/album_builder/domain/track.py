@@ -54,7 +54,10 @@ class Track:
 
         stat = path.stat()
         size = stat.st_size
-        modified = datetime.fromtimestamp(stat.st_mtime, UTC)
+        try:
+            modified = datetime.fromtimestamp(stat.st_mtime, UTC)
+        except (OSError, OverflowError, ValueError):
+            modified = None  # Windows refuses a date before 1970
         mf = _open_tags(MutagenFile, path)
         # `mf` is dict-like: bool() counts TAGS, so a tagless file is falsy while
         # still carrying a perfectly good stream length (MUSI-0360).
@@ -270,6 +273,8 @@ def _container_cover(mf, tags) -> tuple[bytes | None, str | None]:
 def _parse_asf_picture(data: bytes) -> tuple[bytes, str] | None:
     """Decode a WM/Picture payload: a type byte, the image length as uint32 LE,
     NUL-terminated UTF-16LE mime and description, then the image bytes."""
+    if not isinstance(data, bytes):
+        return None  # a damaged or odd file can hold the picture as text
     try:
         (size,) = struct.unpack_from("<I", data, 1)
         mime, pos = _utf16z(data, 5)
@@ -410,6 +415,8 @@ def _parse_gain_db(values) -> float | None:
     try:
         first = values[0]
         text = bytes(first).decode("utf-8") if isinstance(first, bytes) else str(first)
-        return float(text.split()[0])
+        gain = float(text.split()[0])
     except (ValueError, IndexError):
         return None
+    # Real gains are a few dB; a wild one is damage, and overflows when applied.
+    return gain if abs(gain) <= 60 else None

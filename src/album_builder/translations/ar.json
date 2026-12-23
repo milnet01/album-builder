@@ -342,5 +342,7 @@
  "Songs copied: {count}": "الأغاني المنسوخة: {count}",
  "They are in {folder}.": "إنها في {folder}.",
  "Nothing was left there.": "لم يُترك شيء هناك.",
- "Part of the copy is still in {folder}.": "ما زال جزء من النسخة في {folder}."
+ "Part of the copy is still in {folder}.": "ما زال جزء من النسخة في {folder}.",
+ "Cannot delete album": "تعذّر حذف الألبوم",
+ "Your last changes could not be saved: {error}. The app will try again after your next change and when you close it.": "تعذّر حفظ آخر تغييراتك: {error}. سيحاول التطبيق مرة أخرى بعد تغييرك التالي وعند إغلاقه."
 }

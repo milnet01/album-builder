@@ -73,6 +73,12 @@ class NowPlayingCard(QFrame):
         layout.addWidget(self.composer_label)
 
         self.comment_label = QLabel("", objectName="NowPlayingMetaSecondary")
+        # Tags come from song files; a tag with markup in it is not formatting.
+        for label in (
+            self.title_label, self.artist_label, self.album_label,
+            self.composer_label, self.comment_label,
+        ):
+            label.setTextFormat(Qt.TextFormat.PlainText)
         self.comment_label.setWordWrap(True)
         self.comment_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.comment_label)

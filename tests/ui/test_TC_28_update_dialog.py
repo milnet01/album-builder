@@ -129,3 +129,40 @@ def test_msi_offer_opens_release_page(qtbot, xdg_config, monkeypatch) -> None:
     assert transport.calls == []
     assert controller._install_worker is None
     controller.shutdown()
+
+
+# Spec: TC-28-15 - the end of a download can arrive while its progress shows.
+def test_a_download_ending_during_a_progress_update(qtbot, xdg_config, monkeypatch) -> None:
+    window = QWidget()
+    qtbot.addWidget(window)
+    controller = UpdateController(window, InstallKind.APPIMAGE, OfflineTransport())
+
+    class Progress:
+        cancelled = False
+        values: list[int]
+
+        def __init__(self) -> None:
+            self.values = []
+
+        def wasCanceled(self) -> bool:
+            return self.cancelled
+
+        def setLabelText(self, _text: str) -> None:
+            pass
+
+        def setValue(self, value: int) -> None:
+            self.values.append(value)
+            controller._progress = None  # Qt handled the waiting "done" in here
+
+    progress = Progress()
+    controller._progress = progress
+    controller._on_progress(1, 2)
+    controller._on_progress(2, 2)
+    assert progress.values == [1]
+    # After Cancel a late count must not bring the closed dialog back.
+    progress.cancelled = True
+    controller._progress = progress
+    controller._on_progress(2, 2)
+    assert progress.values == [1]
+    controller._progress = None
+    controller.shutdown()

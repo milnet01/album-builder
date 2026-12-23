@@ -333,7 +333,7 @@ A malformed `updates` value reads as its default (Spec 28 §4.8). The block is o
 
 | Condition | Behavior |
 |---|---|
-| Disk full during write | `os.replace` never runs, the original file is intact. Toast: "Could not save: disk full." Retry on next mutation. |
+| Disk full during write | `os.replace` never runs, the original file is intact. Toast naming the error. Retry on next mutation and on quit (TC-10-28). |
 | Permission denied | Same — original intact, toast surfaced. |
 | Concurrent processes (two app instances) | Last writer wins. We don't use file locks for v1; the app is single-instance via QSingleApplication (Spec 12). |
 | Partial JSON (corrupt previous write) | `json.load` raises → file is treated as missing for that album → that album is skipped on load with a warning toast and a `.bak` is preserved. |
@@ -371,6 +371,9 @@ Each clause is a testable assertion. Tests must reference its TC ID via a `# Spe
 - **TC-10-25** — Atomic pair two-variant enumeration: for a date stem with both the full pair (`{name} - {date}.{html,pdf}`) and the artist-view pair (`{name} - {date} - artist.{html,pdf}`) on disk, the load-time scan processes both pairs independently. A half-pair in the artist variant (one `.html` final, the matching `.pdf.*.tmp` from a Phase-2 crash, full variant complete) results in deletion of **only** the artist-pair members; the full pair survives byte-identically. The reverse case (half-pair in the full variant, artist complete) is also covered: full pair deleted, artist pair survives. Cross-references Spec 09 TC-09-30.
 - **TC-10-26** — Atomic pair date-stem extraction for artist variant: a `reports/` directory containing only artist-variant files (e.g., the full variant was manually deleted by the user) must still surface the date stem so the scan can decide whether the artist pair is complete or a half-pair. The extracted stem MUST be the date alone (`YYYY-MM-DD`), not include the ` - artist` suffix.
 - **TC-10-27** — `settings.json` `schema_version > 1` → every `read_*` returns its defaults (the newer file is not misread), and no `write_*` changes the file. A file with no `schema_version` reads as v1 (MUSI-0384).
+- **TC-10-28** — A failed debounced write stays pending: `DebouncedWriter.failed` fires, `flush_all` tries it again, and `cancel` drops it.
+- **TC-10-29** — A `settings.json` that is not JSON, not UTF-8 or not an object is renamed to `settings.json.corrupt.bak` before the first save; one that cannot be read at that moment is not saved over. A byte-order mark is accepted.
+- **TC-10-30** — A disk error while saving state, an album or a playlist shows a toast, once per run of failures for `state.json`; one while creating, deleting or reopening an album shows a warning. Neither closes the app, nor does a network drive that drops during playback.
 
 ## Out of scope (v1)
 

@@ -342,5 +342,7 @@
  "Songs copied: {count}": "Liedjies gekopieer: {count}",
  "They are in {folder}.": "Hulle is in {folder}.",
  "Nothing was left there.": "Niks is daar agtergelaat nie.",
- "Part of the copy is still in {folder}.": "'n Deel van die kopie is nog in {folder}."
+ "Part of the copy is still in {folder}.": "'n Deel van die kopie is nog in {folder}.",
+ "Cannot delete album": "Kan nie die album uitvee nie",
+ "Your last changes could not be saved: {error}. The app will try again after your next change and when you close it.": "Jou laaste veranderinge kon nie gestoor word nie: {error}. Die toepassing sal weer probeer ná jou volgende verandering en wanneer jy dit toemaak."
 }

@@ -342,5 +342,7 @@
  "Songs copied: {count}": "שירים שהועתקו: {count}",
  "They are in {folder}.": "הם נמצאים ב-{folder}.",
  "Nothing was left there.": "לא נשאר שם דבר.",
- "Part of the copy is still in {folder}.": "חלק מההעתק עדיין נמצא ב-{folder}."
+ "Part of the copy is still in {folder}.": "חלק מההעתק עדיין נמצא ב-{folder}.",
+ "Cannot delete album": "לא ניתן למחוק את האלבום",
+ "Your last changes could not be saved: {error}. The app will try again after your next change and when you close it.": "לא ניתן היה לשמור את השינויים האחרונים שלך: {error}. היישום ינסה שוב אחרי השינוי הבא ובעת סגירתו."
 }

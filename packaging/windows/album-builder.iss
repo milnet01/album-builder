@@ -45,6 +45,8 @@ UninstallDisplayIcon={app}\AlbumBuilder.exe
 UninstallDisplayName=Album Builder
 Compression=lzma2
 SolidCompression=yes
+; Cancelling part-way would leave no working app: the old libraries go first.
+AllowCancelDuringInstall=no
 WizardStyle=modern
 ; An interactive install over a running copy offers to close it.
 CloseApplications=yes

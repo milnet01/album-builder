@@ -40,11 +40,13 @@ class PlaylistStore(QObject):
     # codebase idiom (see AlbumStore) - it avoids PyQt's fragile auto-conversion
     # of custom dataclasses through the meta-type system.
     changed = pyqtSignal(object)  # list[Playlist]
+    save_failed = pyqtSignal(str)  # error text; the edit is still pending
 
     def __init__(self, project_root: Path, parent: QObject | None = None):
         super().__init__(parent)
         self._root = Path(project_root)
         self._writer = DebouncedWriter(parent=self)
+        self._writer.failed.connect(self.save_failed)
         self._corrupt_backed_up = False
         self.read_only = False
         self.load_failed = False
