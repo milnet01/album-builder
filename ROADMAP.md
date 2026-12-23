@@ -1,6 +1,6 @@
 <!-- ants-roadmap-format: 1 -->
 <!-- Generated from the Ants Terminal roadmap store. Edit it with roadmap_log; hand edits are discarded by the next write. -->
-<!-- ants-roadmap-id-high-water: MUSI=432 -->
+<!-- ants-roadmap-id-high-water: MUSI=433 -->
 
 # Album Builder — Roadmap
 
@@ -625,9 +625,12 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.
 
-- 📋 [MUSI-0419] **Export a CUE sheet with the album.**
+- ✅ [MUSI-0419] **Export a CUE sheet with the album.**
   Sonoris: "Cue Sheet (cue) support." Beside the M3U. DDP images are
   out of scope (large).
+  Done 2026-12-23. playlist.cue beside playlist.m3u8, refreshed with it;
+  Spec 08 TC-08-20 to TC-08-22. mpv reads a real sheet with the right
+  titles, start times and length. Not tried in a CD-burning program.
   **Layman:** Approval also writes a CUE sheet, the track list a CD burner or pressing plant reads.
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.
@@ -771,6 +774,15 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   **Layman:** The downloaded Linux app can pick up unrelated Python add-ons installed on the computer, which could make it misbehave.
   Kind: fix.
   Source: session-2026-12-23 MUSI-0430 check.
+
+- 📋 [MUSI-0433] **Release 1.4.0.**
+  Waiting-on: user (publish 1.4.0 now?, 2026-12-23).
+  Recommended: yes, once GitHub CI is green on main. It has new features
+  (stop after this song, CUE sheet) and the AppImage fixes MUSI-0430 to
+  MUSI-0432, so 1.4.0 rather than 1.3.2. Run cut-release.
+  **Layman:** Publish the finished changes so people can download them.
+  Kind: release.
+  Source: in-session-2026-12-23.
 
 ## DeepSeek review fixes (2026-11-05)
 

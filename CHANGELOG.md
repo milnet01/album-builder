@@ -10,12 +10,20 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
 
 ### Added
 
+- **A CUE sheet with every album.** (MUSI-0419)
+  The album's folder now also holds playlist.cue, a track list that
+  CD-burning programs can read. Albums of up to 99 songs get one. An album
+  you approved earlier gets one when you approve it again.
+
 - **Stop after this song.** (MUSI-0420)
   Tick Playback → Stop after this song, and the music stops when the
   current song ends. The next song is ready, so press Play to carry on.
   The tick clears itself after it has stopped once.
 
 ### Fixed
+
+- **Renaming an album now updates its playlist file.**
+  The playlist kept the old album name until you next changed the album.
 
 - **Album reports with Chinese, Japanese or Korean text are faster in the Linux download.** (MUSI-0431)
   Approving an album with titles in these scripts could freeze the
