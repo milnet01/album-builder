@@ -17,6 +17,7 @@ Define the rules for writing data to disk so that:
 |---|---|---|---|
 | `Albums/<slug>/album.json` | one per album | spec below | every mutation, debounced |
 | `Albums/<slug>/playlist.m3u8` | derived from album.json | M3U (Spec 08) | every mutation |
+| `Albums/<slug>/playlist.cue` | derived from album.json | CUE sheet (Spec 08) | every mutation |
 | `Albums/<slug>/01 - …`, `02 - …` symlinks (symlink-capable filesystems; playlist-only otherwise, Spec 22) | derived from album.json | n/a | every mutation |
 | `Albums/<slug>/.approved` | marker | empty file | on approve / unapprove |
 | `Albums/<slug>/reports/*.{pdf,html}` | one per approval | n/a | on approve |

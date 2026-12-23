@@ -40,8 +40,8 @@ See [`CHANGELOG.md`](CHANGELOG.md) for what changed in each release.
   many tracks the album should have, and drag them into order. Keep as
   many draft albums as you like and switch between them.
 - **Approves and exports.** Approving an album creates its own folder
-  with a playlist file (`.m3u`), the songs numbered in album order, and
-  a PDF and web-page report. There is also a shorter "artist view"
+  with a playlist file (`.m3u8`), a CUE sheet (`.cue`) for CD-burning
+  tools, the songs numbered in album order, and a PDF and web-page report. There is also a shorter "artist view"
   report for sharing.
 - **Shows what is already used.** A badge marks songs that are already
   on an approved album, so you don't use one twice by accident.

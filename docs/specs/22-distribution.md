@@ -74,7 +74,8 @@ the atomic-write layer, and the drift-detection invariant keep their shape.
   - **Symlink-capable filesystem** (Linux ext4/btrfs/xfs, NTFS-with-privilege): create the
     numbered symlinks exactly as today.
   - **Not symlink-capable** (FAT/exFAT, Windows without Developer Mode): skip the numbered
-    entries; write only `playlist.m3u8` (always written regardless) + the album's other
+    entries; write only `playlist.m3u8` (always written regardless), its `playlist.cue`
+    (Spec 08 § `playlist.cue` content) + the album's other
     artifacts (`album.json`, `reports/`, `.approved`). One warning is logged
     (`"symlinks unavailable on this filesystem; playlist-only export"`).
   No hardlinks, no copies, no consent dialog, no per-filesystem cache.
@@ -208,7 +209,7 @@ Spec 10 settings suite pass without modification - that is the regression bar (T
 ### Playlist-only where symlinks are unavailable
 
 When `_supports_symlinks` is false, the export writes `playlist.m3u8` (the remembered-path
-list) and the album's other artifacts but no numbered entries; drift detection expects zero
+list), its `playlist.cue` and the album's other artifacts but no numbered entries; drift detection expects zero
 symlinks there, so the album is considered fresh. In-app playback is unaffected (it plays
 `Track.path`, never the export folder).
 

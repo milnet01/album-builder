@@ -149,6 +149,7 @@ Album-folder companions to `album.json`:
 | `Albums/<slug>/album.json` | this spec + Spec 10 | Canonical album state |
 | `Albums/<slug>/.approved` | this spec | Empty marker; presence ⇔ `status == "approved"` |
 | `Albums/<slug>/playlist.m3u8` | Spec 08 | Live-derived from `track_paths` |
+| `Albums/<slug>/playlist.cue` | Spec 08 | Live-derived from `track_paths` |
 | `Albums/<slug>/01 - …` symlinks | Spec 08 | Live-derived from `track_paths` |
 | `Albums/<slug>/reports/*.{pdf,html}` | Spec 09 | Created on approve, deleted on unapprove |
 

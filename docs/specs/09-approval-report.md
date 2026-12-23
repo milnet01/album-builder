@@ -18,7 +18,7 @@ step:verify-paths
     On any missing → raise FileNotFoundError, abort. (Spec 02 §approve preconditions.)
 
 step:export-staging
-    Build Albums/<slug>/.export.new staging folder with new symlinks + playlist.m3u8
+    Build Albums/<slug>/.export.new staging folder with new symlinks, playlist.m3u8 + playlist.cue
     via Spec 08 regenerate_album_exports(album, library, strict=True). Strict mode
     converts Spec 08's skip-with-warning into FileNotFoundError; a track deleted
     in the race window between step:verify-paths and step:export-staging aborts

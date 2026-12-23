@@ -285,7 +285,7 @@ class AlbumStore(QObject):
         """Caller mutated `self.get(id)` in memory; queue a draft export pass.
 
         Spec 08 §`_commit_export` Drift-detection: a draft mutation should
-        also regenerate the live symlinks + M3U so external tools (file
+        also regenerate the live symlinks, M3U and CUE sheet so external tools (file
         manager, VLC, mpv) see the canonical state. Errors during
         non-strict export are logged-not-raised; Spec 09 §step:export-staging
         runs strict mode separately as part of `approve()`.

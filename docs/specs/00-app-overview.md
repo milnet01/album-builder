@@ -76,6 +76,7 @@ The **domain layer is strictly pure Python** (no Qt imports). All data-shape log
 │   └── <album-slug>/
 │       ├── album.json                   # canonical config, live-saved
 │       ├── playlist.m3u8                # regenerated on every change
+│       ├── playlist.cue                 # CUE sheet, regenerated with it
 │       ├── 01 - <title>.mp3 → symlink   # ordered, named for portability
 │       ├── 02 - <title>.mp3 → symlink
 │       ├── …

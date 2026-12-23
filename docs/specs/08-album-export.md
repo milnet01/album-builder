@@ -1,19 +1,21 @@
-# 08 — Album Export (M3U + Symlink Folder)
+# 08 — Album Export (M3U, CUE Sheet + Symlink Folder)
 
 **Status:** Implemented (Phase 4) · **Last updated:** 2026-05-18 · **Depends on:** 00, 01, 02, 04, 05, 10, 11
 
 ## Purpose
 
-Render the current album's selection + order into two playable artefacts inside the album folder, regenerated on every change:
+Render the current album's selection + order into playable artefacts inside the album folder, regenerated on every change:
 
 1. **`playlist.m3u8`** — extended M3U playlist with absolute paths to source audio.
 2. **Numbered symlink folder** — `01 - <title>.mp3`, `02 - …` symlinks pointing to source audio, in album order, named for portability into other media players.
+
+3. **`playlist.cue`** — a CUE sheet of the same songs, for CD-burning tools.
 
 These artefacts let the user hand off the album to any external tool (VLC, Strawberry, mpv, file manager) without depending on Album Builder.
 
 ## User-visible behavior
 
-- Both artefacts are **live** — generated on every album mutation (toggle, drag, reorder, rename), debounced like the JSON write (Spec 10).
+- The artefacts are **live** — generated on every album mutation (toggle, drag, reorder, rename), debounced like the JSON write (Spec 10).
 - The user does not click "Export" — it just happens. Errors surface as toasts.
 - Approval (Spec 09) regenerates them once more for the explicit "ship it" snapshot, but the on-disk content is identical to what already existed before approval.
 
@@ -23,6 +25,7 @@ These artefacts let the user hand off the album to any external tool (VLC, Straw
 Albums/<slug>/
 ├── album.json
 ├── playlist.m3u8
+├── playlist.cue
 ├── 01 - <title>.mp3 → /abs/path/to/source.mpeg
 ├── 02 - <title>.mp3 → /abs/path/to/source.mpeg
 ├── …
@@ -74,6 +77,27 @@ UTF-8, BOM-less, LF line endings. Format:
 
 - `#PLAYLIST:<album.name>` — emitted iff `album.name` is non-empty after trim (it always is; Spec 02 enforces 1–80 chars).
 - `#EXTART:<artist>` — emitted iff every selected track shares the same mutagen `TPE1` value (or `TPE2` fallback in lockstep). Mixed-artist albums omit the line entirely; per-track artist still appears in each `#EXTINF`.
+
+### `playlist.cue` content
+
+UTF-8, BOM-less, LF line endings. One `FILE` per song, each song starting at 0:
+
+```
+PERFORMER "18 Down"
+TITLE "Memoirs of a Sinner"
+FILE "01 - something more (calm).mp3" MP3
+  TRACK 01 AUDIO
+    TITLE "something more (calm)"
+    PERFORMER "18 Down"
+    INDEX 01 00:00:00
+```
+
+- `FILE` names the numbered symlink beside the sheet. Without symlink support it is the song's absolute path, as in the M3U.
+- The file type is `MP3` for `.mp3` and `.mpeg`, `AIFF` for `.aif` and `.aiff`, and `WAVE` for every other format.
+- Titles and artists follow the `#EXTINF` fallbacks. The first `PERFORMER` line appears only when every song has the same artist.
+- The format cannot escape a double quote, so `"` in a title or artist becomes `'`. A line break becomes a space. A song path with `"` in it, possible only without symlink support, means no sheet; the export log says why.
+- Track numbers have no gaps: a missing song is left out and the next takes its number.
+- **No sheet for an empty album or one over 99 songs:** the format holds 1 to 99 tracks. An older `playlist.cue` is removed, and over 99 the export log says why.
 
 ### Symlink filenames
 
@@ -137,6 +161,8 @@ def regenerate_album_exports(album, library, *, strict: bool = False):
         newline="\n",  # explicit LF; Spec 10 §Encoding rules
     )
 
+    #    Then write playlist.cue the same way, when the format can hold the album.
+
     # 4. Promote staging into the live folder.
     _commit_export(folder, staging)
 
@@ -152,16 +178,16 @@ def regenerate_album_exports(album, library, *, strict: bool = False):
 
 The promotion sequence:
 1. Snapshot `existing = {p for p in folder.iterdir() if p.is_symlink()}`.
-2. For every staging entry except `playlist.m3u8`, `os.replace(staging / name, folder / name)` — POSIX-atomic per file. (Renames over an existing same-name symlink in `folder` cleanly; new names land additively.)
+2. For every staging entry except `playlist.m3u8` and `playlist.cue`, `os.replace(staging / name, folder / name)` — POSIX-atomic per file. (Renames over an existing same-name symlink in `folder` cleanly; new names land additively.)
 3. For every `p in existing` whose name is **not** in the staging set, `p.unlink()` (it has been superseded).
-4. `os.replace(staging / "playlist.m3u8", folder / "playlist.m3u8")` — POSIX-atomic.
+4. `os.replace(staging / "playlist.m3u8", folder / "playlist.m3u8")` — POSIX-atomic. Then the same for `playlist.cue`; when staging holds none, the live one is unlinked. A failure before this point leaves the old sheet in place, like the old M3U.
 
 **Crash-recovery rules** (these are the contract — `_commit_export` itself is best-effort within them):
 
 | Crash window | On-disk state | Recovery (next launch OR next mutation) |
 |---|---|---|
 | Before step 1 (during staging build) | `.export.new/` exists with partial symlinks; live folder unchanged. | `AlbumStore.rescan()` detects `.export.new/` → schedules a regeneration on the next mutation, or wipes it on clean shutdown if no mutation occurs. The live folder is consistent with the *previous* state. |
-| During steps 1–4 of `_commit_export` | Live folder may have a mix of new + old symlinks; M3U is whichever the last successful os.replace left. | Next export pass re-runs the full sequence; the "snapshot existing → rename in → unlink stale" loop converges to the canonical state. |
+| During steps 1–4 of `_commit_export` | Live folder may have a mix of new + old symlinks; M3U and CUE sheet are whichever the last successful os.replace left. | Next export pass re-runs the full sequence; the "snapshot existing → rename in → unlink stale" loop converges to the canonical state. |
 | After step 4 (clean) | Live folder fully updated; staging may or may not be cleaned up. | step 5 (rmtree) is idempotent and safe to retry. |
 
 **Drift-detection invariant** — `AlbumStore.rescan()` self-heal checks `count(p for p in folder.iterdir() if p.is_symlink()) == len(album.track_paths)` via `_symlink_count_matches` — a library-free heuristic that over-counts missing tracks by design (it never under-flags). A mismatch flags the album as `needs_regen` and triggers a regeneration pass. (`is_export_fresh` is the precise, library-aware variant, expecting `count(non-missing tracks)`.) On a filesystem without symlink support the expected count is `0` (a playlist-only export creates no symlinks by design, Spec 22 INV-22-3); the `is_symlink()` counting itself is unchanged, since no non-symlink entries are ever created.
@@ -169,7 +195,7 @@ The promotion sequence:
 ### Robustness
 
 - **Symlinks-only wipe:** every wipe step uses `is_symlink()` checks so a regular file (`album.json`, `.approved`, `notes.txt`, `reports/`) is **always preserved** across `_commit_export`.
-- **Pre-existing real files preserved across full commit:** `album.json`, `.approved`, `reports/` (directory), and arbitrary user-placed files (`notes.txt`, `cover.png`, etc.) survive any number of `_commit_export` cycles. Only symlinks + `playlist.m3u8` are mutated.
+- **Pre-existing real files preserved across full commit:** `album.json`, `.approved`, `reports/` (directory), and arbitrary user-placed files (`notes.txt`, `cover.png`, etc.) survive any number of `_commit_export` cycles. Only symlinks, `playlist.m3u8` and `playlist.cue` are mutated.
 - **Atomic M3U write inside staging:** the staging-then-replace sequence above. There is no `playlist.m3u8.tmp` left over from a crashed run because the staging dir is the unit of crash-recovery.
 - **Idempotent:** re-running the export with the same `track_paths` produces a byte-identical M3U (key: `_render_m3u` is deterministic; UTF-8, LF, no BOM) and a symlink set whose `link_name → target` mapping matches.
 - **Collision:** if two tracks would produce the same sanitised title (`track A.mp3` and `track A!.mp3` both sanitising to `track A`), the second gets `track A (2)`, the third `track A (3)`, etc. The dedup suffix goes **before the extension**: `01 - track A.mp3`, `02 - track A (2).mp3`. Track-number prefix already disambiguates by position; the de-dup is belt-and-braces.
@@ -191,7 +217,7 @@ Per the user's requirement of "robust disk reading checks and balances":
 | Condition | Behavior |
 |---|---|
 | Source track missing (draft live re-export) | Skipped with warning; symlink not created; gap in numbering visible in folder listing. M3U also skips the entry. **Approve gates this earlier (Spec 02 §approve preconditions + Spec 09 §canonical approve sequence `step:verify-paths`); the `strict=True` mode in `regenerate_album_exports` raises `FileNotFoundError` instead of skipping. The skip-with-warning path is for draft live re-export only.** |
-| Album folder is on a filesystem that doesn't support symlinks (e.g. FAT/exFAT, Windows without Developer Mode) | Skip the numbered entries and emit `playlist.m3u8` (the remembered-path list) only, plus the album's other artifacts; one warn-log, no hardlink, copy, consent dialog, or capability cache (Spec 22 §Purpose supersedes the earlier deferred copy-with-consent design). Drift detection expects **zero** symlinks there (Spec 22 INV-22-3). |
+| Album folder is on a filesystem that doesn't support symlinks (e.g. FAT/exFAT, Windows without Developer Mode) | Skip the numbered entries and emit only `playlist.m3u8` (the remembered-path list) and `playlist.cue`, plus the album's other artifacts; one warn-log, no hardlink, copy, consent dialog, or capability cache (Spec 22 §Purpose supersedes the earlier deferred copy-with-consent design). Drift detection expects **zero** symlinks there (Spec 22 INV-22-3). |
 | Permissions error in album folder | Toast: "Cannot write to <path>: permission denied. Check ownership." Export does not run; previous artefacts are not deleted. |
 | Album folder deleted mid-session (user `rm -rf` or Spec 02 §delete moving to `.trash/`) | Export aborts with a toast; does **not** silently `mkdir` the folder. The album record is being torn down by `AlbumStore.delete()` — abort is the safe answer to the race. |
 | Track has no mutagen-readable title | Fall back to source-file stem (filename minus extension). Distinct from the post-sanitisation-empty fallback (`track-{NN}`), which only fires when the stem itself sanitises to empty. |
@@ -215,7 +241,7 @@ Each clause is a testable assertion. Tests must reference its TC ID via a `# Spe
 - **TC-08-05** — Missing track (path not in library or `is_missing`) in `strict=False` mode is skipped with a warning; no symlink created; M3U `#EXTINF` entry omitted; subsequent tracks keep their numbering (gap visible).
 - **TC-08-05a** — Missing track in `strict=True` mode (Spec 09 §canonical approve sequence `step:export-staging` calls export this way) raises `FileNotFoundError` listing the missing path; no staging promotion runs; live folder unchanged.
 - **TC-08-06** — Sanitised-title collision (two tracks → same sanitised name) appends ` (2)`, ` (3)`, etc. — never overwrites. Suffix lands before the extension.
-- **TC-08-07** — Across a full `_commit_export` cycle, every non-symlink entry in the live folder is preserved: regular files (`album.json`, `notes.txt`, `cover.png`), the `.approved` zero-byte marker, and the `reports/` directory. Only symlinks + `playlist.m3u8` are mutated.
+- **TC-08-07** — Across a full `_commit_export` cycle, every non-symlink entry in the live folder is preserved: regular files (`album.json`, `notes.txt`, `cover.png`), the `.approved` zero-byte marker, and the `reports/` directory. Only symlinks, `playlist.m3u8` and `playlist.cue` are mutated.
 - **TC-08-08** — Crash injection: kill the process inside `_commit_export` between the symlink-promotion loop and the M3U `os.replace`. On the next mutation OR `AlbumStore.rescan()`, the drift-detection invariant fires (`needs_regen` set) and a re-export converges to canonical state.
 - **TC-08-09** — Crash injection: kill the process during staging build (before `_commit_export` runs). Live folder symlinks + M3U are unchanged.
 - **TC-08-10a** — Filesystem without symlink support (playlist-only, Spec 22 INV-22-1) → `regenerate_album_exports` writes `playlist.m3u8` + the album artifacts, creates **zero** numbered entries, and appends exactly one warn-log (not one-per-track). No hardlink, copy, consent dialog, or `fs-caps.json` cache. (Verified end-to-end by Spec 22 TC-22-02.)
@@ -229,12 +255,15 @@ Each clause is a testable assertion. Tests must reference its TC ID via a `# Spe
 - **TC-08-17** — Re-export over a folder containing dangling symlinks (source file moved out of `Tracks/`) does not raise in `strict=False`; the staging pass simply omits the dangling entries; surviving M3U omits the missing tracks.
 - **TC-08-18** — Track absolute path containing `\n` / `\r` / `\t` is rejected at export time with a toast; the entry is skipped; rest of the album exports normally.
 - **TC-08-19** — Drift-detection invariant: `AlbumStore.rescan()` (via `_symlink_count_matches`) compares `count(p for p in folder.iterdir() if p.is_symlink())` against an expected count of `len(album.track_paths)` on a symlink-capable filesystem and `0` on one without symlink support (`_supports_symlinks(folder)`, Spec 22 INV-22-3) — so a playlist-only album reads fresh, not drifted. A mismatch flags the album `needs_regen` and a regeneration converges the state on next mutation. The base is library-free and over-counts missing tracks by design (never under-flags).
+- **TC-08-20** — `playlist.cue` names each numbered symlink in album order, with its file type, title and artist; a double quote or line break in a title does not break the sheet.
+- **TC-08-21** — Without symlink support `playlist.cue` names the songs' absolute paths; songs by different artists give no album `PERFORMER` line; a double quote in a path gives no sheet.
+- **TC-08-22** — A 99-song album has a `playlist.cue`. An empty album or one of 100 songs has none, and an older one is removed.
 
 ## Out of scope (v1)
 
 - Hard-copy export (full file copies into the album folder for distribution). Symlinks are the v1 contract.
 - Custom filename templates (e.g., `{artist} - {title}` instead of `NN - {title}`).
 - Per-album subfolder structure (e.g., disc 1 / disc 2).
-- Cue-sheet generation.
+- DDP images for a pressing plant.
 - Lossless transcoding into a target format.
 - **Repair-album feature** — auto-resolve missing tracks by `(title, duration)` lookup. Considered for v1, dropped because the heuristic is fragile (composers reuse titles; durations drift across re-encodings). Users handle missing tracks via reopen-for-editing + re-select. May return as v2 if real-world data shows it would help.

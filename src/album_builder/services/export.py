@@ -1,7 +1,7 @@
 """Album export pipeline (Spec 08).
 
-Generates the live `playlist.m3u8` + numbered symlink folder for each album
-on every mutation. Transactional via a `.export.new/` staging dir; the live
+Generates the live `playlist.m3u8`, `playlist.cue` and numbered symlink folder
+for each album on every mutation. Transactional via a `.export.new/` staging dir; the live
 folder converges to canonical state via the drift-detection invariant
 checked from `AlbumStore.rescan()` even after a kill mid-`_commit_export`.
 
@@ -17,7 +17,7 @@ Public API:
 
 Non-symlink filesystems (FAT/exFAT, Windows without Developer Mode) are
 handled playlist-only (Spec 22): `_supports_symlinks` probes the target dir,
-and when it returns False the export writes `playlist.m3u8` + album artifacts
+and when it returns False the export writes `playlist.m3u8`, `playlist.cue` + album artifacts
 with no numbered entries -- no hardlink, copy, consent dialog, or capability
 cache. On Linux the probe always returns True, so the export is unchanged.
 """
@@ -36,6 +36,8 @@ logger = logging.getLogger(__name__)
 STAGING_DIRNAME = ".export.new"
 EXPORT_LOG_FILENAME = ".export-log"
 PLAYLIST_FILENAME = "playlist.m3u8"
+CUE_FILENAME = "playlist.cue"
+CUE_MAX_TRACKS = 99  # the format numbers its tracks 01 to 99
 EXPORT_LOG_RETAIN = 10
 SANITISE_MAX_CODEPOINTS = 100
 SANITISE_MAX_BYTES = 240
@@ -95,6 +97,12 @@ def _track_artist(track: Any) -> str | None:
         return artist
     album_artist = getattr(track, "album_artist", None)
     return album_artist or None
+
+
+def _shared_artist(tracks: list[Any]) -> str | None:
+    """The artist every track has, or None when they differ or lack one."""
+    artists = {_track_artist(track) for track in tracks}
+    return artists.pop() if len(artists) == 1 else None
 
 
 def _track_title(track: Any, fallback_path: Path) -> str:
@@ -183,8 +191,7 @@ def _render_m3u(album: Any, library: Any) -> str:
     if name:
         lines.append(f"#PLAYLIST:{name}")
 
-    artists = [_track_artist(t) for _, t in rendered]
-    shared_artist = artists[0] if artists and all(a == artists[0] and a for a in artists) else None
+    shared_artist = _shared_artist([track for _, track in rendered])
     if shared_artist:
         lines.append(f"#EXTART:{shared_artist}")
 
@@ -195,6 +202,41 @@ def _render_m3u(album: Any, library: Any) -> str:
         lines.append("")  # blank separator
         lines.append(f"#EXTINF:{duration},{artist} - {title}")
         lines.append(str(track_path))
+    return "\n".join(lines) + "\n"
+
+
+def _cue_text(text: str) -> str:
+    """`text` as a quoted CUE string. The format has no escape for a double
+    quote and is read line by line, so both are replaced."""
+    return '"' + " ".join(text.split()).replace('"', "'") + '"'
+
+
+def _cue_file_type(suffix: str) -> str:
+    """The format's own word for a song's file type. By custom, players read
+    WAVE as "any other audio file"."""
+    match _ext_for_symlink(suffix):
+        case ".mp3":
+            return "MP3"
+        case ".aif" | ".aiff":
+            return "AIFF"
+        case _:
+            return "WAVE"
+
+
+def _render_cue(album: Any, entries: list[tuple[str, Path, Any]]) -> str:
+    """Render the CUE sheet (Spec 08 Outputs) from (file to name, source path,
+    track) entries in album order: one file per song, each starting at 0."""
+    shared_artist = _shared_artist([track for _, _, track in entries])
+    lines = [f"PERFORMER {_cue_text(shared_artist)}"] if shared_artist else []
+    lines.append(f"TITLE {_cue_text(album.name)}")
+    for number, (file_name, track_path, track) in enumerate(entries, start=1):
+        lines += [
+            f'FILE "{file_name}" {_cue_file_type(track_path.suffix)}',
+            f"  TRACK {number:02d} AUDIO",
+            f"    TITLE {_cue_text(_track_title(track, track_path))}",
+            f"    PERFORMER {_cue_text(_track_artist(track) or 'Unknown Artist')}",
+            "    INDEX 01 00:00:00",
+        ]
     return "\n".join(lines) + "\n"
 
 
@@ -258,7 +300,8 @@ def _build_staging(
     strict: bool,
     log_warnings: list[str],
 ) -> int:
-    """Populate the staging folder with new symlinks + playlist.m3u8.
+    """Populate the staging folder with new symlinks, playlist.m3u8 and, when
+    the format can hold the album, playlist.cue.
 
     Returns the count of symlinks created (used by callers that want to
     surface a "linked N of M" toast).
@@ -267,6 +310,7 @@ def _build_staging(
     """
     width = 3 if len(album.track_paths) > 99 else 2
     used_titles: set[str] = set()
+    cue_entries: list[tuple[str, Path, Any]] = []
     created = 0
     can_symlink = _supports_symlinks(staging)
     if not can_symlink:
@@ -290,7 +334,9 @@ def _build_staging(
             )
             continue
         if not can_symlink:
-            continue  # playlist-only: no numbered entry, M3U lists the track
+            # Playlist-only: no numbered entry; the M3U and CUE name the song file.
+            cue_entries.append((str(track_path), track_path, track))
+            continue
         ext = _ext_for_symlink(track_path.suffix)
         title = sanitise_title(_track_title(track, track_path))
         prefix = f"{i:0{width}d}"
@@ -300,6 +346,7 @@ def _build_staging(
         link_name = f"{prefix} - {title}{ext}"
         link = staging / link_name
         link.symlink_to(track_path)
+        cue_entries.append((link_name, track_path, track))
         # Disk-read sanity check (TC-08-15): zero-byte target likely means a
         # truncated source. fh.read(N) returning empty bytes is the actual
         # signal; a raised OSError is the broken-symlink case. Logged only;
@@ -318,6 +365,14 @@ def _build_staging(
     # Render M3U inside staging; staging-folder exception per Spec 10.
     body = _render_m3u(album, library)
     (staging / PLAYLIST_FILENAME).write_text(body, encoding="utf-8", newline="\n")
+    if len(cue_entries) > CUE_MAX_TRACKS:
+        log_warnings.append(f"no CUE sheet: the format holds {CUE_MAX_TRACKS} songs at most")
+    elif any('"' in file_name for file_name, _, _ in cue_entries):
+        # Only a song's own path can hold one: numbered names are sanitised.
+        log_warnings.append("no CUE sheet: a song's file name has a double quote in it")
+    elif cue_entries:
+        cue = _render_cue(album, cue_entries)
+        (staging / CUE_FILENAME).write_text(cue, encoding="utf-8", newline="\n")
     return created
 
 
@@ -328,7 +383,8 @@ def _commit_export(folder: Path, staging: Path, *, strict: bool = False) -> None
     has a brief window where the live folder may hold a partial commit.
     The drift-detection invariant in `is_export_fresh` repairs it on the
     next pass. Pre-existing real files (album.json, .approved, reports/,
-    user files) are preserved - only symlinks + playlist.m3u8 are mutated.
+    user files) are preserved - only symlinks, playlist.m3u8 and playlist.cue
+    are mutated.
 
     A mid-loop OSError on `os.replace` (e.g. ENOSPC during dirent grow) is
     logged but does NOT delete stale entries that were not yet superseded;
@@ -346,11 +402,11 @@ def _commit_export(folder: Path, staging: Path, *, strict: bool = False) -> None
     # 1. Snapshot existing symlinks.
     existing = {p.name: p for p in folder.iterdir() if p.is_symlink()}
 
-    # 2. Promote new symlinks (everything in staging except the m3u).
+    # 2. Promote new symlinks (everything in staging except the lists).
     new_names: set[str] = set()
     promote_failed = False
     for entry in staging.iterdir():
-        if entry.name == PLAYLIST_FILENAME:
+        if entry.name in (PLAYLIST_FILENAME, CUE_FILENAME):
             continue
         target = folder / entry.name
         try:
@@ -379,14 +435,19 @@ def _commit_export(folder: Path, staging: Path, *, strict: bool = False) -> None
                         stale_name, exc,
                     )
 
-    # 4. Promote playlist.m3u8 unless step 2 aborted.
-    src = staging / PLAYLIST_FILENAME
-    if not promote_failed and src.exists():
+    # 4. Promote playlist.m3u8, then playlist.cue, unless step 2 aborted. No CUE
+    # sheet in staging means this album has none, so an old one goes.
+    if not promote_failed:
         try:
-            os.replace(src, folder / PLAYLIST_FILENAME)
+            if (staging / PLAYLIST_FILENAME).exists():
+                os.replace(staging / PLAYLIST_FILENAME, folder / PLAYLIST_FILENAME)
+            if (staging / CUE_FILENAME).exists():
+                os.replace(staging / CUE_FILENAME, folder / CUE_FILENAME)
+            else:
+                (folder / CUE_FILENAME).unlink(missing_ok=True)
         except OSError as exc:
             logger.warning(
-                "_commit_export: m3u promote failed: %s; live m3u stays stale",
+                "_commit_export: playlist promote failed: %s; the live lists may be stale",
                 exc,
             )
             promote_failed = True
@@ -440,7 +501,7 @@ def regenerate_album_exports(
       1. `library.refresh()` (gated on `library_refresh` for tests; called
          once per pass; TC-08-14).
       2. Wipe any prior `.export.new/` (TC-08-09).
-      3. Build new symlinks + render `playlist.m3u8` inside staging.
+      3. Build new symlinks + render `playlist.m3u8` and `playlist.cue` inside staging.
       4. `_commit_export` promotes staging into the live folder.
       5. Wipe staging.
       6. Append a warning summary to `.export-log` (rotated; TC-08-16).
