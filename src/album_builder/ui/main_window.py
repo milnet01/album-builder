@@ -725,8 +725,13 @@ class MainWindow(QMainWindow):
         self._refresh_undo_remove()
 
     def _on_rename(self, album_id: UUID, new_name: str) -> None:
+        album = self._store.get(album_id)
+        old_name = album.name if album is not None else None
         try:
             self._store.rename(album_id, new_name)
+            if album is not None and album.name != old_name:
+                # The playlist and CUE sheet carry the album's name (Spec 08).
+                self._store.schedule_export(album_id, self._library_watcher.library())
         # Neither error may escape this slot: PyQt aborts the app on an
         # uncaught exception.
         except ValueError:

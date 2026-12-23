@@ -638,6 +638,20 @@ def test_rename_invalid_name_warns_and_reverts(main_window, monkeypatch) -> None
     assert main_window.top_bar.name_edit.text() == "Keep"
 
 
+# Spec: Spec 08 User-visible behavior - a rename refreshes the exported lists. The
+# old name stayed in them until the next change to the album.
+def test_rename_refreshes_the_exported_lists(main_window, monkeypatch) -> None:
+    a = main_window._store.create(name="Before", target_count=3)
+    exported = []
+    monkeypatch.setattr(
+        main_window._store, "schedule_export", lambda album_id, _library: exported.append(album_id)
+    )
+    main_window._on_rename(a.id, "Before")  # focus left the box: nothing changed
+    assert exported == []
+    main_window._on_rename(a.id, "After")
+    assert exported == [a.id]
+
+
 # Spec: TC-04-12 - committing the unchanged target schedules no save.
 def test_unchanged_target_schedules_nothing(main_window, monkeypatch) -> None:
     a = main_window._store.create(name="T", target_count=5)
