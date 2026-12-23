@@ -1,6 +1,6 @@
 <!-- ants-roadmap-format: 1 -->
 <!-- Generated from the Ants Terminal roadmap store. Edit it with roadmap_log; hand edits are discarded by the next write. -->
-<!-- ants-roadmap-id-high-water: MUSI=433 -->
+<!-- ants-roadmap-id-high-water: MUSI=442 -->
 
 # Album Builder — Roadmap
 
@@ -591,6 +591,8 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   services/replaygain.py. Sonoris: "Loudness and peak measurement ...
   according to the ITU-R BS.1770-2 / EBU R128." Shown in the album
   view and the report.
+  2026-12-23: the app has no loudness meter. Options: numpy (a new
+  dependency in every build) or plain Python (slow). Time both first.
   **Layman:** Shows how loud each song is so one that stands out can be fixed before the album is shared.
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.
@@ -780,12 +782,93 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
 
 - 📋 [MUSI-0433] **Release 1.4.0.**
   Waiting-on: user (publish 1.4.0 now?, 2026-12-23).
-  Recommended: yes, once GitHub CI is green on main. It has new features
+  Recommended: yes, once the report security fix is on main and GitHub
+  CI is green. It has new features
   (stop after this song, CUE sheet, playlist files) and the AppImage fixes MUSI-0430 to
   MUSI-0432, so 1.4.0 rather than 1.3.2. Run cut-release.
   **Layman:** Publish the finished changes so people can download them.
   Kind: release.
   Source: in-session-2026-12-23.
+
+- 🚧 [MUSI-0434] **Song text in reports is shown as text, never as markup.**
+  Autoescape was off because the template ends in .j2, so MUSI-0112 and
+  the 2026-07-25 "Verified clean" note were wrong. In 1.3.1 too. Fixed on
+  branch copy-to-folder; its tests are queued. Must be in 1.4.0.
+  **Layman:** A song with crafted tags could put a private file from your computer in the PDF you share. This closes that.
+  Kind: security.
+  Source: review-2026-12-23 three lanes.
+  Priority: 1.
+
+- 🚧 [MUSI-0435] **A full or missing drive, a broken settings file or an odd song file no longer closes the app or loses data.**
+  Thirteen findings, proven or to be proven by their tests. Fixed on
+  branch copy-to-folder; its tests are queued.
+  **Layman:** The app tells you when it cannot save, keeps your changes and tries again.
+  Kind: review-fix.
+  Source: review-2026-12-23 three lanes.
+  Priority: 1.
+
+- 📋 [MUSI-0436] **A failed Windows update part-way through can leave no working app.**
+  Read from the code on 2026-12-23, not yet proven.
+  album-builder.iss deletes _internal before it copies. Cancel is already
+  turned off there. Rename the folder aside and delete it only after the
+  copy succeeds. Prove it on wintest with a forced failure.
+  **Layman:** If an update breaks off half-way on Windows, the old version should still open.
+  Kind: review-fix.
+  Source: review-2026-12-23 three lanes.
+  Priority: 2.
+
+- 📋 [MUSI-0437] **Two album folders with the same id: the copy silently replaces the original.**
+  Read from the code on 2026-12-23, not yet proven.
+  album_store.rescan keeps the last folder it finds for an id. Keep the
+  first, and name the second in a message.
+  **Layman:** Copying an album folder as a backup must not make the app save into the backup.
+  Kind: review-fix.
+  Source: review-2026-12-23 three lanes.
+  Priority: 2.
+
+- 📋 [MUSI-0438] **Quitting while lyrics are being timed leaves that work running.**
+  Read from the code on 2026-12-23, not yet proven.
+  closeEvent stops every other worker but not AlignmentService. A plain
+  wait would hang the quit, as model.transcribe cannot be interrupted.
+  **Layman:** Quitting during lyric timing should close the app cleanly.
+  Kind: review-fix.
+  Source: review-2026-12-23 three lanes.
+  Priority: 3.
+
+- 📋 [MUSI-0439] **Starting with the albums drive unplugged shows no window, or makes a second empty library.**
+  Read from the code on 2026-12-23, not yet proven.
+  AlbumStore.__init__ creates a configured albums_folder with its parents.
+  Offer retry, choose another folder, or quit.
+  **Layman:** With the drive unplugged, the app should say so and wait for it.
+  Kind: review-fix.
+  Source: review-2026-12-23 three lanes.
+  Priority: 3.
+
+- 📋 [MUSI-0440] **An album that cannot be loaded disappears without a word.**
+  Read from the code on 2026-12-23, not yet proven.
+  rescan only logs it. A healthy album is hidden too when load_album
+  cannot save a small repair.
+  **Layman:** The app should name an album it could not open instead of hiding it.
+  Kind: review-fix.
+  Source: review-2026-12-23 three lanes.
+  Priority: 3.
+
+- 📋 [MUSI-0441] **Small mini-player faults: pane widths reset, and a failed temporary folder blocks leaving it.**
+  Read from the code on 2026-12-23, not yet proven.
+  _save_state_now saves the sizes of a splitter never shown;
+  window_placement._run_script calls mkdtemp outside its try.
+  **Layman:** Two rare mini-player annoyances.
+  Kind: review-fix.
+  Source: review-2026-12-23 three lanes.
+  Priority: 4.
+
+- 📋 [MUSI-0442] **Check whether a damaged song can stop the music folder from loading.**
+  LibraryWatcher catches OSError only. Does mutagen raise anything but
+  MutagenError on damaged files? Try truncated files of each format.
+  **Layman:** One damaged song should never hide the rest.
+  Kind: investigate.
+  Source: review-2026-12-23 three lanes.
+  Priority: 4.
 
 ## DeepSeek review fixes (2026-11-05)
 
@@ -1064,7 +1147,7 @@ docs/reviews/close-findings-2026-11-05.md.
   - **Usability - undo for destructive actions.** Undo (or confirm-with-restore) for deleting an album or removing tracks (verify the current safety net first).
   - **Performance - library-scan tag cache.** Cache parsed ID3 tags keyed by path + modified-time so restarts don't re-read every file's tags; a big win for large `Tracks/` libraries (verify current startup-scan behavior first).
   - **Performance - cover-art thumbnail cache.** Cache decoded/resized cover images instead of re-decoding them per use.
-  - **Security - HTML report output escaping.** ✅ **Verified clean (2026-07-25):** `services/report.py:221` sets `autoescape=select_autoescape(["html", "xml"])` and no `| safe` / `Markup(` bypass exists, so track metadata + lyrics render inert in the shared report. No hardening needed. (Kept here as the audit-trail entry.)
+  - **Security - HTML report output escaping.** **Wrong, see MUSI-0434 (2026-12-23); the 2026-07-25 check read:** `services/report.py:221` sets `autoescape=select_autoescape(["html", "xml"])` and no `| safe` / `Markup(` bypass exists, so track metadata + lyrics render inert in the shared report. No hardening needed. (Kept here as the audit-trail entry.)
   - **Docs - spec-vs-source drift sweep.** The 2026-07-25 `/audit` `contract_doc_drift` rule flagged 103 spec identifiers absent from source. Most are false positives (external-lib internals like `HUGGINGFACE_HUB_CACHE`/`torch.hub...`, forward/v2 refs like `last_position_seconds`, illustrative examples, hyphen-vs-underscore theme tokens, and citation-format misses such as `album_store.py:approve` which *does* exist). A small genuine subset is real drift worth fixing in a targeted sweep - confirmed examples: `Album.set_track_paths` (Spec 08; no such method exists) and the known Spec 06 `QSettings` -> `settings.json` wording. Filter the FPs, fix the real ones. (Best done via `/cold-eyes`, which verifies doc-vs-code.)
   Progress (2026-09-25), docs drift sweep: doc_symbols over
   docs/specs\nleft 115 names unresolved. All but a handful are Qt,
@@ -2529,6 +2612,8 @@ Author-bias flagged: parent session authored entire Phase 4 surface; cold-eyes l
 
 - ✅ [MUSI-0112] **Verified — Jinja2 `select_autoescape(["html", "xml"])` blocks the XSS class.**
   `services/report.py:206`.
+  Wrong: corrected 2026-12-23. The template ends in .j2, which
+  select_autoescape does not match, so escaping was off.
   Kind: implement.
 
 - ✅ [MUSI-0113] **Verified — Single-template, two-output rendering, no `_vN` suffix, lyrics 32 KB cap, three-state composer column, page-break + word-wrap CSS, single-file portability, name regex DoS-safe**
