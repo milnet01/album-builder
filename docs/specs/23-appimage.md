@@ -175,8 +175,10 @@ PyQt6 wheel) links them but the WeasyPrint libraries' `ldd` closure does not pul
 them, and they are not host/driver libs - without `libgthread`, `import
 PyQt6.QtCore` fails in a clean environment. For the same reason it bundles
 `libva.so.2` / `libva-drm.so.2`, which `libQt6Multimedia` links; `libdrm`
-stays the host's, because the graphics driver needs its own. It then bundles a font
-(`fonts-dejavu-core`) plus a fontconfig config **template** at
+stays the host's, because the graphics driver needs its own. It then bundles
+DejaVu Sans (`fonts-dejavu-core`) for text and Symbola (`fonts-symbola`) for the
+button icons DejaVu Sans lacks, and stops when neither font draws an icon in
+`glyphs.py`. Beside them goes a fontconfig config **template** at
 `AppDir/etc/fonts/fonts.conf` carrying `@APPDIR@`/`@CACHE@` placeholders that
 AppRun substitutes at launch (§4.3) - an absolute path baked at build time would
 point at the host's empty `/usr/share/fonts`, since the AppImage extracts to a

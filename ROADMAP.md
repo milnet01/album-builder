@@ -684,7 +684,7 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.
 
-- 📋 [MUSI-0428] **Most icon buttons show as empty boxes in the Linux AppImage.**
+- ✅ [MUSI-0428] **Most icon buttons show as empty boxes in the Linux AppImage.**
   Seen 2026-12-23 in the published 1.2.0 and 1.3.0 AppImages, run in a
   private KWin session; the same source run from the checkout shows the
   icons. Likely cause, not yet proven: AppRun points FONTCONFIG_FILE at a
@@ -692,16 +692,23 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   alone, so Qt finds no font with these symbols. Fix idea: also list the
   system font folders, or bundle a symbol font. Check: the report PDF
   still embeds a font printers accept (MUSI-0390).
+  Fixed 2026-12-23: DejaVu Sans, the only bundled font, lacks 13 of the
+  icons. The AppImage now also bundles Symbola, and the build stops when
+  an icon has no bundled font. Seen in a private KWin: boxes in 1.3.0,
+  pictures in the same app with the font added; the report PDF embeds
+  only DejaVu Sans.
   **Layman:** In the downloaded Linux app, the Back, Next, Shuffle, Repeat, Mute and Mini player buttons show an empty box instead of their picture.
   Kind: fix.
   Source: in-session-2026-12-23.
 
-- 📋 [MUSI-0429] **Build and start the AppImage before a release is tagged.**
+- ✅ [MUSI-0429] **Build and start the AppImage before a release is tagged.**
   1.3.0 was public for about 20 minutes without its AppImage: Qt
   Multimedia had come to need libva, and only the tag's own build runs
   the clean-container start. Run appimage.yml by hand on main without a
   tag (it publishes nothing) before cut-release tags, for example as a
   todo in .claude/bump.json. windows.yml can be run the same way.
+  Done 2026-12-23: a todo in .claude/bump.json, so every release does
+  it.
   **Layman:** Test the Linux download before publishing, so a release never goes out without it.
   Kind: chore.
   Source: in-session-2026-12-23.

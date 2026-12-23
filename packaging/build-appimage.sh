@@ -109,7 +109,7 @@ apt-get install -y -qq --no-install-recommends \
     ca-certificates wget file desktop-file-utils patchelf \
     libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libfontconfig1 libglib2.0-0 \
     libva2 libva-drm2 \
-    fonts-dejavu-core >/dev/null
+    fonts-dejavu-core fonts-symbola >/dev/null
 
 # --- Stage 2: python-appimage manylinux CPython -> relocatable AppDir. ----------
 echo "stage 2: fetching $PYTHON_APPIMAGE_ASSET"
@@ -182,15 +182,40 @@ for lib in $weasy_libs_optional; do copy_with_closure "$lib" optional; done
 # @APPDIR@/@CACHE@ placeholders that AppRun substitutes at launch (§4.3) - an
 # absolute path baked here would point at the host's (empty) /usr/share/fonts.
 mkdir -p "$APPDIR/usr/share/fonts" "$APPDIR/etc/fonts"
-cp -uL /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf "$APPDIR/usr/share/fonts/"
+# Symbola draws the button icons DejaVu Sans lacks (MUSI-0428). The alias keeps
+# DejaVu Sans the font for text.
+cp -uL /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
+    /usr/share/fonts/truetype/ancient-scripts/Symbola_hint.ttf "$APPDIR/usr/share/fonts/"
 cat > "$APPDIR/etc/fonts/fonts.conf" <<'FONTS'
 <?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
 <fontconfig>
   <dir>@APPDIR@/usr/share/fonts</dir>
   <cachedir>@CACHE@/album-builder-fontconfig</cachedir>
+  <match target="pattern">
+    <edit name="family" mode="append_last"><string>DejaVu Sans</string></edit>
+  </match>
 </fontconfig>
 FONTS
+# Stop the build when an icon has no bundled font: it would show as an empty box.
+"$PYBIN" - "$APPDIR/usr/share/fonts" <<'ICONS'
+import sys
+from pathlib import Path
+
+from fontTools.ttLib import TTFont
+
+from album_builder.glyphs import Glyphs
+
+covered = set()
+for font in Path(sys.argv[1]).glob("*.ttf"):
+    covered |= TTFont(font).getBestCmap().keys()
+missing = [
+    name for name, icon in vars(Glyphs).items()
+    if not name.startswith("_") and any(ord(char) not in covered for char in icon)
+]
+if missing:
+    sys.exit("stage 4: no bundled font draws these icons: " + ", ".join(missing))
+ICONS
 
 # --- Stage 5: AppRun, .desktop, icon. ------------------------------------------
 echo "stage 5: launcher + desktop integration"

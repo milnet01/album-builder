@@ -147,3 +147,28 @@ def test_bundles_the_video_libraries_qt_multimedia_links() -> None:
     assert 'qt_va_required="libva.so.2 libva-drm.so.2"' in script
     assert "$qt_glib_required $qt_va_required; do" in script
     assert "|libdrm.so.*) continue" in script
+
+
+def test_bundled_fonts_draw_every_icon(tmp_path: Path) -> None:
+    # Spec: INV-23-2 (MUSI-0428). DejaVu Sans alone lacks most button icons, so
+    # they showed as empty boxes. Runs the build script's own icon check on a
+    # folder with DejaVu Sans only: it must refuse.
+    import sys
+
+    font_file = subprocess.run(
+        ["fc-match", "-f", "%{file}", "DejaVu Sans"], capture_output=True, text=True, check=False
+    ).stdout if shutil.which("fc-match") else ""
+    if Path(font_file).name != "DejaVuSans.ttf":
+        pytest.skip("DejaVu Sans is not installed")
+    shutil.copy(font_file, tmp_path)
+    script = (PROJECT_ROOT / "packaging" / "build-appimage.sh").read_text(encoding="utf-8")
+    assert "fonts-dejavu-core fonts-symbola" in script
+    assert "ancient-scripts/Symbola_hint.ttf" in script
+    check = script.split("<<'ICONS'\n")[1].split("\nICONS\n")[0]
+    result = subprocess.run(
+        [sys.executable, "-", str(tmp_path)], input=check,
+        capture_output=True, text=True, check=False,
+        env={"PYTHONPATH": str(PROJECT_ROOT / "src")},
+    )
+    assert result.returncode == 1
+    assert "SHUFFLE" in result.stderr and "PLAY," not in result.stderr

@@ -8,6 +8,13 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Icon buttons show their pictures again in the Linux download.** (MUSI-0428)
+  In the AppImage, the Back, Next, Shuffle, Repeat, Mute, Mini player
+  and pin buttons showed an empty box. The download now carries a font
+  that has these pictures, so they look right on every Linux system.
+
 ## [1.3.0] - 2026-12-23
 
 **Theme:** A mini player, and playlists that fill themselves
