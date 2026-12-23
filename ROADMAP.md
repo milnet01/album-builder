@@ -1,6 +1,6 @@
 <!-- ants-roadmap-format: 1 -->
 <!-- Generated from the Ants Terminal roadmap store. Edit it with roadmap_log; hand edits are discarded by the next write. -->
-<!-- ants-roadmap-id-high-water: MUSI=429 -->
+<!-- ants-roadmap-id-high-water: MUSI=430 -->
 
 # Album Builder — Roadmap
 
@@ -718,6 +718,23 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   **Layman:** Test the Linux download before publishing, so a release never goes out without it.
   Kind: chore.
   Source: in-session-2026-12-23.
+
+- 📋 [MUSI-0430] **Chinese, Japanese, Korean and Thai text shows as empty boxes in the Linux AppImage.**
+  Seen 2026-12-23 with the published 1.3.1 AppImage's own Python, fonts and
+  font config, offscreen: Qt labels and WeasyPrint PDFs both draw boxes for
+  Chinese, Japanese, Korean and Thai. Hindi, Bengali and Tamil show boxes in
+  Qt labels (Hindi also in the PDF). Russian, Arabic and Hebrew are fine.
+  Cause: AppRun's fonts.conf lists only the bundled folder (DejaVu Sans,
+  Symbola). Proven by config change alone: adding the system and user font
+  folders draws them with the computer's Noto fonts. Fix notes from the same
+  test: skip bitmap fonts, or Thai can pick an old bitmap font; button icons
+  turn into colour emoji unless Symbola still wins; a script the computer has
+  no font for stays boxes. Check before shipping: poppler reports "Embedded
+  font file may be invalid" on the PDF with system fonts (see MUSI-0390,
+  printers), and the report's main font changes to the computer's Noto Sans.
+  **Layman:** In the downloaded Linux app, song titles and lyrics in Chinese, Japanese, Korean, Thai and similar scripts show as empty boxes, on screen and in the album report.
+  Kind: fix.
+  Source: session-2026-12-23 AppImage font check.
 
 ## DeepSeek review fixes (2026-11-05)
 
