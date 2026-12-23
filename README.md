@@ -49,19 +49,22 @@ See [`CHANGELOG.md`](CHANGELOG.md) for what changed in each release.
   a play queue, shuffle, repeat and saved playlists. Close the app and
   open it again, and it picks up where you left off: the same song at
   the same spot, the same queue, waiting for you to press play.
-- **New in 1.3.0, not released yet:**
-  - Mark songs you love with a heart. The player counts how often you
-    really listen to each song, and its Playlists list starts with
-    three lists that fill themselves: Favourites, Recently played and
-    Most played.
-  - Smart playlists fill themselves from rules you choose, such as
-    "never played" or "jazz from before 1990", and keep up as your
-    library and listening change.
-  - *View → Mini player* shrinks the app into a small window that stays
-    above your other windows, for background listening.
-  - Browse by artist or album: in the drop-down beside the search box
-    (it starts at *No grouping*), pick *By artist* or *By album*, then
-    click a name to see only its songs.
+- **Knows your favourites.** Mark songs you love with a heart. The player
+  counts how often you really listen to each song, and its Playlists list
+  starts with three lists that fill themselves: Favourites, Recently
+  played and Most played.
+- **Makes smart playlists.** They fill themselves from rules you choose,
+  such as "never played" or "jazz from before 1990", and keep up as your
+  library and listening change.
+- **Shrinks to a mini player.** *View → Mini player* turns the app into a
+  small window that stays above your other windows, for background
+  listening.
+
+  ![The mini player: cover, song name, play buttons, volume, heart and
+  pin.](docs/screenshots/album-builder-mini.png)
+- **Browses by artist or album.** In the drop-down beside the search box
+  (it starts at *No grouping*), pick *By artist* or *By album*, then click
+  a name to see only its songs.
 - **Shows lyrics in time with the song.** Lyrics files (`.lrc`) scroll
   along as the song plays. The app can also line up plain lyrics with
   the song automatically; that part is an optional extra (see below).
@@ -189,9 +192,7 @@ portable Windows zip and the full install do not.
 ## Download for Windows
 
 The [latest release](https://github.com/milnet01/album-builder/releases/latest)
-offers these Windows downloads. The installer and the MSI are new in
-1.3.0, which is not released yet; until then only the portable zip is
-there. Pick one:
+offers these Windows downloads. Pick one:
 
 - **Installer** (`AlbumBuilder-<version>-windows-x64-setup.exe`) - the
   usual choice. Double-click it. It installs for you alone, needs no
