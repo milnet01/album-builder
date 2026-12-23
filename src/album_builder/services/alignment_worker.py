@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import gc
 import logging
+import site
 import sys
 from pathlib import Path
 
@@ -162,6 +163,14 @@ class AlignmentWorker(QThread):
 def _load_whisperx():
     """Module-level factory so tests can monkey-patch it without touching a
     real `import whisperx`."""
+    # The AppImage starts Python isolated, so the user's own packages are off the
+    # search path (Spec 23 Section 4.3). pip can only put WhisperX there. Add them
+    # last, so the app's own packages still win. A frozen Windows build is also
+    # isolated, but a normal Python's packages do not belong in it.
+    if sys.flags.no_user_site and not getattr(sys, "frozen", False):
+        own_packages = site.getusersitepackages()
+        if own_packages not in sys.path:
+            site.addsitedir(own_packages)
     import whisperx  # type: ignore[import-not-found]  # optional runtime dep
 
     return whisperx

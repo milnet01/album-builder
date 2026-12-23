@@ -17,6 +17,16 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
 
 ### Fixed
 
+- **Album reports with Chinese, Japanese or Korean text are faster in the Linux download.** (MUSI-0431)
+  Approving an album with titles in these scripts could freeze the
+  AppImage's window for about half a minute. The report now takes about
+  a third of the time.
+
+- **The Linux download no longer picks up unrelated Python add-ons from your computer.** (MUSI-0432)
+  The AppImage could load add-ons from your home folder in place of its
+  own, which could make it misbehave. It now uses its own. WhisperX, the
+  optional tool that times lyrics, still works if you have installed it.
+
 - **Chinese, Japanese, Korean, Thai and similar text now shows in the Linux download.** (MUSI-0430)
   In the AppImage, song titles and lyrics in these scripts were empty
   boxes, on screen and in the album report. The app now also uses the

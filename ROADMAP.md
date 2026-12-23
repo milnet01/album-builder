@@ -744,7 +744,7 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   Kind: fix.
   Source: session-2026-12-23 AppImage font check.
 
-- 📋 [MUSI-0431] **Bundle HarfBuzz-Subset in the AppImage, so reports with Chinese, Japanese or Korean text are quick.**
+- ✅ [MUSI-0431] **Bundle HarfBuzz-Subset in the AppImage, so reports with Chinese, Japanese or Korean text are quick.**
   Measured 2026-12-23 on openSUSE with its variable Noto Sans CJK: a small
   PDF with regular and bold Chinese takes about 14 s in the AppImage and
   2 s from source. Approving renders two PDFs on the window's thread.
@@ -752,15 +752,22 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   to fontTools. WeasyPrint also warns that a future version will require
   the library. Likely fix: build a pinned HarfBuzz in the container and
   bundle both libraries from it (Spec 23 section 4.2).
+  Done 2026-12-23. The build compiles a pinned HarfBuzz 15.2.0 and
+  bundles both libraries. A small Chinese PDF on a real build: 6.0 s of
+  processor time, was 17.7 s with the published 1.3.1; same as from source.
   **Layman:** In the downloaded Linux app, approving an album with Chinese, Japanese or Korean titles can freeze the window for about half a minute.
   Kind: perf.
   Source: session-2026-12-23 MUSI-0430 check.
 
-- 📋 [MUSI-0432] **The AppImage loads Python packages from the user's home folder over its own.**
+- ✅ [MUSI-0432] **The AppImage loads Python packages from the user's home folder over its own.**
   Seen 2026-12-23: a script run on the AppImage's own Python imported
   fontTools from ~/.local/lib/python3.13/site-packages. AppRun does not
   set PYTHONNOUSERSITE. Likely fix: export PYTHONNOUSERSITE=1 in AppRun
   (Spec 23 section 4.3).
+  Done 2026-12-23. AppRun starts Python isolated (-I), which also shuts
+  out PYTHONPATH and the current folder. Files loaded from ~/.local by the
+  running app: 219 in 1.3.1, 0 in the new build. Lyric timing alone adds
+  that folder back, last, so WhisperX still loads (tested with the real one).
   **Layman:** The downloaded Linux app can pick up unrelated Python add-ons installed on the computer, which could make it misbehave.
   Kind: fix.
   Source: session-2026-12-23 MUSI-0430 check.

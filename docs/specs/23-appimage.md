@@ -75,7 +75,7 @@ terminal or manage a Python toolchain. Consequences:
   is not used.
 - **WhisperX/torch stays out.** It is not in `requirements.txt` and the build
   installs only `requirements.txt`, so the heavy ML stack never enters the
-  bundle. It remains an optional `pip` extra for source installs.
+  bundle. It remains an optional `pip` extra; §4.3 says how the AppImage finds it.
 - **Base desktop libraries come from the host, not the bundle.** GL/EGL are
   GPU-driver-coupled (bundling breaks hardware acceleration); the audio client
   libraries (`libpulse`, `libasound`) are audio-server-coupled (bundling risks a
@@ -228,8 +228,15 @@ for _py in "$APPDIR"/opt/python*/bin/python3.*; do
     [ -x "$_py" ] && { PYTHON="$_py"; break; }
 done
 [ -n "$PYTHON" ] && [ -x "$PYTHON" ] || { echo "AppRun: bundled interpreter missing under $APPDIR/opt" >&2; exit 1; }
-exec "$PYTHON" -m album_builder "$@"
+# -I keeps the user's own Python packages from replacing the bundled ones.
+exec "$PYTHON" -I -m album_builder "$@"
 ```
+
+`-I` (Python's isolated mode) skips the user's home packages, `PYTHONPATH` and the
+current folder. WhisperX is the one exception. It is not bundled (§3), and pip can
+only install it into the user's home packages, because the mount is read-only. So
+`alignment_worker._load_whisperx()` adds that folder just before it imports
+WhisperX, last in the search order, so the bundled packages still win.
 
 Writable state is unchanged from a source install and never touches the
 read-only AppImage mount: settings resolve via `settings.settings_dir()`

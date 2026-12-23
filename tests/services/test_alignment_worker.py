@@ -235,3 +235,36 @@ def test_worker_real_whisperx_short_silence_does_not_crash(qtbot, tmp_path):
     worker.failed.connect(seen_failed.append)
     worker.run()
     assert seen_done or seen_failed
+
+
+def test_whisperx_is_found_in_the_users_own_packages(tmp_path: Path) -> None:
+    # Spec: Spec 23 Section 4.3 (MUSI-0432). The AppImage runs Python isolated, yet
+    # the install dialog's pip command puts WhisperX in the user's own packages.
+    # Loading it must reach them, after the app's own packages.
+    import subprocess
+    import sys
+    import sysconfig
+
+    scheme = sysconfig.get_preferred_scheme("user")
+    own = Path(sysconfig.get_path("purelib", scheme, {"userbase": str(tmp_path)}))
+    own.mkdir(parents=True)
+    # Reached through a .pth file, as some pip installs are.
+    (tmp_path / "extra").mkdir()
+    (own / "extra.pth").write_text(f"{tmp_path / 'extra'}\n", encoding="utf-8")
+    (tmp_path / "extra" / "whisperx.py").write_text("import mutagen\n", encoding="utf-8")
+    (own / "mutagen.py").write_text("raise ImportError('the user copy won')\n", encoding="utf-8")
+    src = Path(__file__).resolve().parents[2] / "src"
+    code = (
+        f"import sys; sys.path.insert(0, {str(src)!r})\n"
+        "from album_builder.services.alignment_worker import _load_whisperx\n"
+        f"assert {str(own)!r} not in sys.path\n"
+        "_load_whisperx()\n"
+        "print(_load_whisperx().__file__, sys.path.count(sys.path[-1]))\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", code],
+        env={**os.environ, "PYTHONUSERBASE": str(tmp_path)},
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.split() == [str(tmp_path / "extra" / "whisperx.py"), "1"]

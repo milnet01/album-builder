@@ -271,3 +271,37 @@ def test_bundles_a_pinned_harfbuzz_with_its_subset_library() -> None:
         if s.get("name", "").startswith("Verify the extracted bundle")
     )
     assert "libharfbuzz-subset.so.0" in verify["run"].split("for so in")[1].split("; do")[0]
+
+
+def test_apprun_ignores_the_users_own_python_packages(tmp_path: Path) -> None:
+    # Spec: Spec 23 Section 4.3 (MUSI-0432). A package in the home folder, on
+    # PYTHONPATH or in the current folder replaced the bundled one. Runs the build
+    # script's own AppRun on a stand-in bundle that holds its own `helper`.
+    import sys
+    import venv
+
+    appdir, planted = tmp_path / "app", tmp_path / "planted"
+    bundle = appdir / "opt" / "python3"
+    venv.create(bundle, symlinks=True)
+    packages = next(bundle.glob("lib/python3.*/site-packages"))
+    (packages / "helper.py").write_text("ORIGIN = 'bundled'\n", encoding="utf-8")
+    (packages / "album_builder").mkdir()
+    (packages / "album_builder" / "__main__.py").write_text(
+        "import sys, helper\nprint(helper.ORIGIN, sys.flags.no_user_site, *sys.argv[1:])\n",
+        encoding="utf-8",
+    )
+    planted.mkdir()
+    (planted / "helper.py").write_text("ORIGIN = 'planted'\n", encoding="utf-8")
+    (appdir / "etc" / "fonts").mkdir(parents=True)
+    (appdir / "etc" / "fonts" / "fonts.conf").write_text("", encoding="utf-8")
+    apprun = appdir / "AppRun"
+    apprun.write_text(_build_script_block("APPRUN"), encoding="utf-8")
+    apprun.chmod(0o755)
+    env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path), "TMPDIR": str(tmp_path)}
+    # One way in at a time, so each is shown to be shut.
+    for cwd, extra in ((planted, {}), (tmp_path, {"PYTHONPATH": str(planted)})):
+        result = subprocess.run(
+            [str(apprun), "--version"], cwd=cwd, env=env | extra,
+            capture_output=True, text=True, check=False,
+        )
+        assert result.stdout.split() == ["bundled", "1", "--version"], (sys.version, result)

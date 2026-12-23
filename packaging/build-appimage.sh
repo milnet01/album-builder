@@ -300,7 +300,9 @@ for _py in "$APPDIR"/opt/python*/bin/python3.*; do
     [ -x "$_py" ] && { PYTHON="$_py"; break; }
 done
 [ -n "$PYTHON" ] && [ -x "$PYTHON" ] || { echo "AppRun: bundled interpreter missing under $APPDIR/opt" >&2; exit 1; }
-exec "$PYTHON" -m album_builder "$@"
+# -I keeps the user's own Python packages from replacing the bundled ones: it
+# skips the home folder, PYTHONPATH and the current folder (MUSI-0432).
+exec "$PYTHON" -I -m album_builder "$@"
 APPRUN
 chmod +x "$APPDIR/AppRun"
 
