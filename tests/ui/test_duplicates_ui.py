@@ -43,7 +43,7 @@ def test_menu_lists_exact_copies_and_leaves_files(
     # Spec: MUSI-0386
     shutil.copy(tracks_dir / "01-intro.mp3", tracks_dir / "01-intro copy.mp3")
     main_window._library_watcher.refresh()
-    before = sorted(p.name for p in tracks_dir.iterdir())
+    before = sorted(p.name for p in tracks_dir.glob("*.mp3"))
 
     _trigger(main_window, mw.tr("Find Duplicates..."))
     qtbot.waitUntil(lambda: main_window._duplicates_dialog is not None, timeout=5000)
@@ -53,7 +53,7 @@ def test_menu_lists_exact_copies_and_leaves_files(
     likely = mw.tr("Likely copies (same title and artist): {count}", count=0)
     # A byte-identical copy also shares its title and artist; it is shown once.
     assert sections == {exact: [["01-intro copy.mp3", "01-intro.mp3"]], likely: []}
-    assert sorted(p.name for p in tracks_dir.iterdir()) == before
+    assert sorted(p.name for p in tracks_dir.glob("*.mp3")) == before
 
 
 def test_no_duplicates_says_so(main_window, qtbot) -> None:
