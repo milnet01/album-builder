@@ -173,7 +173,9 @@ with `ldd`) into `AppDir/usr/lib`. It **also** bundles the glib companions
 `libgthread-2.0.so.0` / `libgio-2.0.so.0` / `libgmodule-2.0.so.0`: Qt (in the
 PyQt6 wheel) links them but the WeasyPrint libraries' `ldd` closure does not pull
 them, and they are not host/driver libs - without `libgthread`, `import
-PyQt6.QtCore` fails in a clean environment. It then bundles a font
+PyQt6.QtCore` fails in a clean environment. For the same reason it bundles
+`libva.so.2` / `libva-drm.so.2`, which `libQt6Multimedia` links; `libdrm`
+stays the host's, because the graphics driver needs its own. It then bundles a font
 (`fonts-dejavu-core`) plus a fontconfig config **template** at
 `AppDir/etc/fonts/fonts.conf` carrying `@APPDIR@`/`@CACHE@` placeholders that
 AppRun substitutes at launch (§4.3) - an absolute path baked at build time would
@@ -272,6 +274,8 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      tag: {type: string, required: false}   # attach to this published release
 
 permissions:
   contents: write   # upload the asset to the Release
@@ -282,6 +286,10 @@ jobs:
                              # the ubuntu:22.04 build container (§4.1) - not this
                              # runner - sets the glibc floor, so a bump here is safe
 ```
+
+A manual run naming a `tag` attaches its AppImage to that published release,
+after checking that the app source equals the tag's; without one it only builds
+and tests.
 
 Steps: checkout; run `packaging/build-appimage.sh` (Docker is preinstalled on
 GitHub runners, so the script's `ubuntu:22.04` build container runs directly - no

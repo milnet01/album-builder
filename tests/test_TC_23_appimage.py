@@ -137,3 +137,13 @@ def test_release_upload_includes_the_zsync_file() -> None:
         'UPDATE_INFO="gh-releases-zsync|milnet01|album-builder|latest|'
         'AlbumBuilder-*x86_64.AppImage.zsync"'
     ) in script
+
+
+def test_bundles_the_video_libraries_qt_multimedia_links() -> None:
+    # Spec: INV-23-1. libQt6Multimedia links libva, which a clean desktop may
+    # lack; the v1.3.0 AppImage could not start there. libdrm must stay the
+    # host's, or its graphics driver breaks.
+    script = (PROJECT_ROOT / "packaging" / "build-appimage.sh").read_text(encoding="utf-8")
+    assert 'qt_va_required="libva.so.2 libva-drm.so.2"' in script
+    assert "$qt_glib_required $qt_va_required; do" in script
+    assert "|libdrm.so.*) continue" in script

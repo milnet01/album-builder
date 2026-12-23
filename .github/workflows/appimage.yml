@@ -5,11 +5,19 @@ name: AppImage
 # in packaging/build-appimage.sh; this workflow only invokes that script, smoke-
 # tests the artifact, verifies the extracted bundle, and uploads to the Release
 # (INV-23-9: no build stages of its own).
+# A re-run uses the tag's own copy of the build files, so after fixing one, run
+# this by hand on main naming the published tag: it attaches the AppImage there.
+# A manual run without a tag builds and tests, and publishes nothing.
 
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Published release to attach the AppImage to, e.g. v1.3.0 (empty: test only)'
+        required: false
+        type: string
 
 permissions:
   contents: write   # create/update the Release and upload the asset (INV-23-8)
@@ -27,6 +35,14 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # the tag, for the check below
+
+      - name: Refuse to attach a build of other source than the tag's
+        if: inputs.tag != ''
+        env:
+          TAG: ${{ inputs.tag }}
+        run: git diff --exit-code --stat "refs/tags/$TAG" HEAD -- src assets requirements.txt packaging/album-builder.desktop.in
 
       - name: Build the AppImage
         run: ./packaging/build-appimage.sh
@@ -58,7 +74,7 @@ jobs:
           # libharfbuzz-subset.so.0 is optional (WeasyPrint allow_fail; absent on
           # ubuntu:22.04) so it is not required here.
           for so in libgobject-2.0.so.0 libpango-1.0.so.0 libpangoft2-1.0.so.0 \
-                    libharfbuzz.so.0 libfontconfig.so.1; do
+                    libharfbuzz.so.0 libfontconfig.so.1 libva.so.2 libva-drm.so.2; do
             test -e "$root/usr/lib/$so" || { echo "missing bundled lib: $so"; exit 1; }
           done
           test -e "$root/etc/fonts/fonts.conf"
@@ -113,3 +129,10 @@ jobs:
           files: |
             dist/AlbumBuilder-*-x86_64.AppImage
             dist/AlbumBuilder-*-x86_64.AppImage.zsync
+
+      - name: Attach them to the named release (manual run)
+        if: inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh release upload "$TAG" dist/AlbumBuilder-*-x86_64.AppImage dist/AlbumBuilder-*-x86_64.AppImage.zsync --clobber

@@ -108,6 +108,7 @@ apt-get update -qq
 apt-get install -y -qq --no-install-recommends \
     ca-certificates wget file desktop-file-utils patchelf \
     libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libfontconfig1 libglib2.0-0 \
+    libva2 libva-drm2 \
     fonts-dejavu-core >/dev/null
 
 # --- Stage 2: python-appimage manylinux CPython -> relocatable AppDir. ----------
@@ -150,6 +151,9 @@ libharfbuzz.so.0 libfontconfig.so.1"
 # libraries' ldd closure does not pull - and which are not host/driver libs, so
 # they belong in the bundle (e.g. libgthread, else `import PyQt6.QtCore` fails).
 qt_glib_required="libgthread-2.0.so.0 libgio-2.0.so.0 libgmodule-2.0.so.0"
+# libQt6Multimedia links these; a desktop without video acceleration lacks them,
+# and then the app cannot start.
+qt_va_required="libva.so.2 libva-drm.so.2"
 weasy_libs_optional="libharfbuzz-subset.so.0"
 # Copy each named soname plus its ldd closure, minus the driver/core libraries
 # that must come from the host (libGL is driver-coupled; libc/ld are the base).
@@ -166,12 +170,12 @@ copy_with_closure() {
     ldd "$src" | awk '/=> \//{print $3}' | while read -r dep; do
         case "$(basename "$dep")" in
             libc.so.*|libm.so.*|libdl.so.*|libpthread.so.*|librt.so.*|\
-            ld-linux*.so.*|libGL.so.*|libEGL.so.*|libGLdispatch.so.*) continue ;;
+            ld-linux*.so.*|libGL.so.*|libEGL.so.*|libGLdispatch.so.*|libdrm.so.*) continue ;;
         esac
         cp -uL "$dep" "$APPDIR/usr/lib/"
     done
 }
-for lib in $weasy_libs_required $qt_glib_required; do copy_with_closure "$lib"; done
+for lib in $weasy_libs_required $qt_glib_required $qt_va_required; do copy_with_closure "$lib"; done
 for lib in $weasy_libs_optional; do copy_with_closure "$lib" optional; done
 # Font + a fontconfig config TEMPLATE. The bundled font dir is only known at
 # runtime (the AppImage extracts to a random path), so the template carries
