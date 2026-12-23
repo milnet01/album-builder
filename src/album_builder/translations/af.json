@@ -329,5 +329,18 @@
  "{name} already exists. Replace it?": "{name} bestaan reeds. Vervang dit?",
  "Couldn't save {name}: {error}": "Kon nie {name} stoor nie: {error}",
  "This kind of file cannot hold these file names, so they were left out:": "Hierdie soort lêer kan nie hierdie lêername bevat nie, so hulle is uitgelaat:",
- "Saved {name}.": "{name} is gestoor."
+ "Saved {name}.": "{name} is gestoor.",
+ "Copy Album to a Folder...": "Kopieer album na 'n lêergids...",
+ "Copy Playlist to a Folder...": "Kopieer snitlys na 'n lêergids...",
+ "This album has no songs to copy.": "Hierdie album het geen liedjies om te kopieer nie.",
+ "Select a playlist that has songs first, then copy it.": "Kies eers 'n snitlys met liedjies en kopieer dit dan.",
+ "Still copying songs. Try again when it finishes.": "Liedjies word nog gekopieer. Probeer weer wanneer dit klaar is.",
+ "Copying songs...": "Kopieer tans liedjies...",
+ "Copying stopped.": "Kopiëring is gestop.",
+ "There is not enough room there for these songs. Nothing was copied.": "Daar is nie genoeg plek vir hierdie liedjies nie. Niks is gekopieer nie.",
+ "The songs could not be copied.": "Die liedjies kon nie gekopieer word nie.",
+ "Songs copied: {count}": "Liedjies gekopieer: {count}",
+ "They are in {folder}.": "Hulle is in {folder}.",
+ "Nothing was left there.": "Niks is daar agtergelaat nie.",
+ "Part of the copy is still in {folder}.": "'n Deel van die kopie is nog in {folder}."
 }

@@ -329,5 +329,18 @@
  "{name} already exists. Replace it?": "{name} موجود بالفعل. هل تريد استبداله؟",
  "Couldn't save {name}: {error}": "تعذّر حفظ {name}: {error}",
  "This kind of file cannot hold these file names, so they were left out:": "لا يستطيع هذا النوع من الملفات حفظ أسماء الملفات هذه، لذلك تُركت:",
- "Saved {name}.": "حُفظ {name}."
+ "Saved {name}.": "حُفظ {name}.",
+ "Copy Album to a Folder...": "نسخ الألبوم إلى مجلد...",
+ "Copy Playlist to a Folder...": "نسخ قائمة التشغيل إلى مجلد...",
+ "This album has no songs to copy.": "لا توجد في هذا الألبوم أغانٍ لنسخها.",
+ "Select a playlist that has songs first, then copy it.": "اختر أولًا قائمة تشغيل فيها أغانٍ، ثم انسخها.",
+ "Still copying songs. Try again when it finishes.": "ما زال نسخ الأغاني جاريًا. حاول مجددًا عند انتهائه.",
+ "Copying songs...": "جارٍ نسخ الأغاني...",
+ "Copying stopped.": "توقف النسخ.",
+ "There is not enough room there for these songs. Nothing was copied.": "لا توجد هناك مساحة كافية لهذه الأغاني. لم يُنسخ شيء.",
+ "The songs could not be copied.": "تعذّر نسخ الأغاني.",
+ "Songs copied: {count}": "الأغاني المنسوخة: {count}",
+ "They are in {folder}.": "إنها في {folder}.",
+ "Nothing was left there.": "لم يُترك شيء هناك.",
+ "Part of the copy is still in {folder}.": "ما زال جزء من النسخة في {folder}."
 }

@@ -6,6 +6,7 @@ from __future__ import annotations
 import logging
 import os
 import threading
+from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 from uuid import UUID
@@ -30,6 +31,7 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QMainWindow,
     QMessageBox,
+    QProgressDialog,
     QSplitter,
     QTabWidget,
     QTextEdit,
@@ -67,6 +69,7 @@ from album_builder.services.alignment_service import (
     whisperx_models_cached,
 )
 from album_builder.services.alignment_status import AlignmentStatus, compute_status
+from album_builder.services.copy_songs import CopyResult, CopySongsWorker
 from album_builder.services.duplicates import DuplicateReport, DuplicateWorker
 from album_builder.services.export import ExportFailed, sanitise_title
 from album_builder.services.library_watcher import LibraryWatcher
@@ -376,6 +379,8 @@ class MainWindow(QMainWindow):
         self.setAcceptDrops(True)
         self._add_music_worker: AddMusicWorker | None = None
         self._duplicate_worker: DuplicateWorker | None = None
+        self._copy_worker: CopySongsWorker | None = None
+        self._copy_progress: QProgressDialog | None = None
         self._duplicates_dialog: DuplicatesDialog | None = None
 
         # Spec 17 §Startup degradation: a corrupt playlists.json started an
@@ -604,6 +609,13 @@ class MainWindow(QMainWindow):
         )
         file_menu.addAction(
             tr("Export Playlist..."), lambda: self._on_export_playlist(),
+        )
+        file_menu.addSeparator()
+        file_menu.addAction(
+            tr("Copy Album to a Folder..."), lambda: self._on_copy_album(),
+        )
+        file_menu.addAction(
+            tr("Copy Playlist to a Folder..."), lambda: self._on_copy_playlist(),
         )
         file_menu.addSeparator()
         file_menu.addAction(tr("Quit"), lambda: self.close())
@@ -1276,6 +1288,92 @@ class MainWindow(QMainWindow):
             ]))
         else:
             self._show_toast(tr("Saved {name}.", name=target.name))
+
+    # --- Copy to a folder (Spec 08) -----------------------------------------
+
+    def _on_copy_album(self) -> None:
+        album = self._current_album()
+        if album is None or not album.track_paths:
+            self._show_toast(tr("This album has no songs to copy."))
+            return
+        self._start_copy(tr("Copy Album to a Folder..."), album.name, album.track_paths)
+
+    def _on_copy_playlist(self) -> None:
+        shown = self.playlists_pane.shown_songs()
+        if shown is None or not shown[1]:
+            self._show_toast(tr("Select a playlist that has songs first, then copy it."))
+            return
+        self._start_copy(tr("Copy Playlist to a Folder..."), *shown)
+
+    def _start_copy(self, title: str, name: str, paths: Iterable[Path]) -> None:
+        """Ask where, then copy the songs there (a USB stick, a phone folder)."""
+        if self._copy_worker is not None:
+            self._show_toast(tr("Still copying songs. Try again when it finishes."))
+            return
+        library = self._library_watcher.library()
+        songs = [(path, library.find(path)) for path in paths]
+        # Where Linux shows a plugged-in stick; elsewhere start at home.
+        sticks = Path("/run/media") / Path.home().name
+        start = sticks if os.path.isdir(sticks) else Path.home()
+        chosen = QFileDialog.getExistingDirectory(self, title, str(start))
+        if not chosen:
+            return
+        progress = QProgressDialog(
+            tr("Copying songs..."), tr("Cancel"), 0, len(songs), self,
+        )
+        progress.setWindowTitle(title)
+        progress.setWindowModality(Qt.WindowModality.WindowModal)
+        progress.setMinimumDuration(0)
+        # The last song ends the bar before the playlist file is written.
+        progress.setAutoReset(False)
+        worker = CopySongsWorker(name, songs, Path(chosen), parent=self)
+        worker.progressed.connect(self._on_copy_progress)
+        worker.done.connect(lambda result: self._on_copy_done(title, result))
+        worker.finished.connect(worker.deleteLater)
+        progress.canceled.connect(worker.requestInterruption)
+        self._copy_worker, self._copy_progress = worker, progress
+        progress.setValue(0)
+        worker.start()
+
+    def _on_copy_progress(self, done: int) -> None:
+        # After Cancel a late count would bring the closed dialog back.
+        if self._copy_progress is not None and not self._copy_progress.wasCanceled():
+            self._copy_progress.setValue(done)
+
+    def _on_copy_done(self, title: str, result: CopyResult) -> None:
+        self._copy_worker = None
+        if self._copy_progress is not None:
+            self._copy_progress.reset()
+            self._copy_progress.deleteLater()
+            self._copy_progress = None
+        try:
+            self._report_copy(title, result)
+        except Exception:
+            logger.exception("copy songs: showing the result failed")
+
+    def _report_copy(self, title: str, result: CopyResult) -> None:
+        if result.leftover is not None:
+            after = tr("Part of the copy is still in {folder}.", folder=result.leftover)
+        else:
+            after = tr("Nothing was left there.")
+        if result.cancelled:
+            self._show_toast(tr("Copying stopped.") + " " + after)
+        elif result.no_room:
+            QMessageBox.warning(self, title, tr(
+                "There is not enough room there for these songs. Nothing was copied."
+            ))
+        elif result.error:
+            QMessageBox.warning(self, title, "\n".join([
+                tr("The songs could not be copied.") + " " + after, "", result.error,
+            ]))
+        else:
+            copied = tr("Songs copied: {count}", count=result.copied)
+            if not result.left_out:
+                self._show_toast(copied + " " + tr("They are in {folder}.", folder=result.folder))
+                return
+            QMessageBox.warning(self, title, "\n".join([
+                copied, "", tr("These could not be copied:"), *_first_lines(list(result.left_out)),
+            ]))
 
     # --- Smart playlists (Spec 31) -----------------------------------------
 
@@ -2049,6 +2147,10 @@ class MainWindow(QMainWindow):
             # The scan only reads, so stop it rather than wait for every song.
             self._duplicate_worker.requestInterruption()
             self._duplicate_worker.wait()
+        if self._copy_worker is not None:
+            # A stopped copy removes what it made, so it leaves no half folder.
+            self._copy_worker.requestInterruption()
+            self._copy_worker.wait()
         # Spec 28 §6: stop an update check or download; it deletes its
         # temporary file.
         self._updates.shutdown()

@@ -268,6 +268,17 @@ class PlaylistsPane(QFrame):
         item = self.playlists_list.currentItem()
         return None if item is None else item.data(_SMART_ROLE)
 
+    def shown_songs(self) -> tuple[str, list[Path]] | None:
+        """The selected list's name and songs, whichever kind it is, or None."""
+        item = self.playlists_list.currentItem()
+        if item is None:
+            return None
+        playlist = self._current_playlist()
+        if playlist is not None:
+            return playlist.name, list(playlist.track_paths)
+        name = item.data(_EDIT_NAME_ROLE) or item.text().removeprefix(Glyphs.AUTO_LIST).strip()
+        return name, [track.path for track in self._worked_out_songs()]
+
     # --- rendering ----------------------------------------------------------
 
     def _render_tracks(self) -> None:

@@ -329,5 +329,18 @@
  "{name} already exists. Replace it?": "{name} ist bereits vorhanden. Ersetzen?",
  "Couldn't save {name}: {error}": "{name} konnte nicht gespeichert werden: {error}",
  "This kind of file cannot hold these file names, so they were left out:": "Diese Dateiart kann diese Dateinamen nicht enthalten, daher wurden sie ausgelassen:",
- "Saved {name}.": "{name} gespeichert."
+ "Saved {name}.": "{name} gespeichert.",
+ "Copy Album to a Folder...": "Album in einen Ordner kopieren...",
+ "Copy Playlist to a Folder...": "Wiedergabeliste in einen Ordner kopieren...",
+ "This album has no songs to copy.": "Dieses Album hat keine Titel zum Kopieren.",
+ "Select a playlist that has songs first, then copy it.": "Wähle zuerst eine Wiedergabeliste mit Titeln aus und kopiere sie dann.",
+ "Still copying songs. Try again when it finishes.": "Titel werden noch kopiert. Versuche es danach erneut.",
+ "Copying songs...": "Titel werden kopiert...",
+ "Copying stopped.": "Kopieren abgebrochen.",
+ "There is not enough room there for these songs. Nothing was copied.": "Dort ist nicht genug Platz für diese Titel. Es wurde nichts kopiert.",
+ "The songs could not be copied.": "Die Titel konnten nicht kopiert werden.",
+ "Songs copied: {count}": "Kopierte Titel: {count}",
+ "They are in {folder}.": "Sie sind in {folder}.",
+ "Nothing was left there.": "Dort wurde nichts zurückgelassen.",
+ "Part of the copy is still in {folder}.": "Ein Teil der Kopie ist noch in {folder}."
 }

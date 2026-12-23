@@ -329,5 +329,18 @@
  "{name} already exists. Replace it?": "{name} כבר קיים. להחליף אותו?",
  "Couldn't save {name}: {error}": "לא ניתן היה לשמור את {name}: {error}",
  "This kind of file cannot hold these file names, so they were left out:": "סוג הקובץ הזה אינו יכול להכיל את שמות הקבצים האלה, ולכן הם הושמטו:",
- "Saved {name}.": "{name} נשמר."
+ "Saved {name}.": "{name} נשמר.",
+ "Copy Album to a Folder...": "העתקת האלבום לתיקייה...",
+ "Copy Playlist to a Folder...": "העתקת רשימת השמעה לתיקייה...",
+ "This album has no songs to copy.": "אין באלבום הזה שירים להעתקה.",
+ "Select a playlist that has songs first, then copy it.": "יש לבחור תחילה רשימת השמעה שיש בה שירים ואז להעתיק אותה.",
+ "Still copying songs. Try again when it finishes.": "העתקת השירים עדיין נמשכת. אפשר לנסות שוב כשתסתיים.",
+ "Copying songs...": "מעתיק שירים...",
+ "Copying stopped.": "ההעתקה נעצרה.",
+ "There is not enough room there for these songs. Nothing was copied.": "אין שם מספיק מקום לשירים האלה. דבר לא הועתק.",
+ "The songs could not be copied.": "לא ניתן היה להעתיק את השירים.",
+ "Songs copied: {count}": "שירים שהועתקו: {count}",
+ "They are in {folder}.": "הם נמצאים ב-{folder}.",
+ "Nothing was left there.": "לא נשאר שם דבר.",
+ "Part of the copy is still in {folder}.": "חלק מההעתק עדיין נמצא ב-{folder}."
 }
