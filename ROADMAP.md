@@ -1,6 +1,6 @@
 <!-- ants-roadmap-format: 1 -->
 <!-- Generated from the Ants Terminal roadmap store. Edit it with roadmap_log; hand edits are discarded by the next write. -->
-<!-- ants-roadmap-id-high-water: MUSI=427 -->
+<!-- ants-roadmap-id-high-water: MUSI=429 -->
 
 # Album Builder — Roadmap
 
@@ -309,6 +309,11 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   end-to-end row on both halves (a v1.2.0 AppImage, and a copy
   installed from the next release's installer updating to the one
   after, since v1.2.0 has no installer).
+  2026-12-23: the published 1.2.0 AppImage updated itself to 1.3.0 in a
+  private session: daily check, offer, download with the listed SHA-256,
+  replace, Restart now. Still owed (Spec 28 §10): an installed Windows
+  copy and an MSI copy, which first exist in 1.3.0, so they are proven by
+  the next release.
   **Layman:** The app tells you when a newer version is out and can install it for you, so you never have to download it by hand.
   Kind: feature.
   Source: user-request-2026-10-10.
@@ -678,6 +683,28 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   **Layman:** A progress bar drawn as the song's sound shape, so quiet and loud parts can be seen and clicked.
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.
+
+- 📋 [MUSI-0428] **Most icon buttons show as empty boxes in the Linux AppImage.**
+  Seen 2026-12-23 in the published 1.2.0 and 1.3.0 AppImages, run in a
+  private KWin session; the same source run from the checkout shows the
+  icons. Likely cause, not yet proven: AppRun points FONTCONFIG_FILE at a
+  config listing only the bundled fonts folder, which holds DejaVu Sans
+  alone, so Qt finds no font with these symbols. Fix idea: also list the
+  system font folders, or bundle a symbol font. Check: the report PDF
+  still embeds a font printers accept (MUSI-0390).
+  **Layman:** In the downloaded Linux app, the Back, Next, Shuffle, Repeat, Mute and Mini player buttons show an empty box instead of their picture.
+  Kind: fix.
+  Source: in-session-2026-12-23.
+
+- 📋 [MUSI-0429] **Build and start the AppImage before a release is tagged.**
+  1.3.0 was public for about 20 minutes without its AppImage: Qt
+  Multimedia had come to need libva, and only the tag's own build runs
+  the clean-container start. Run appimage.yml by hand on main without a
+  tag (it publishes nothing) before cut-release tags, for example as a
+  todo in .claude/bump.json. windows.yml can be run the same way.
+  **Layman:** Test the Linux download before publishing, so a release never goes out without it.
+  Kind: chore.
+  Source: in-session-2026-12-23.
 
 ## DeepSeek review fixes (2026-11-05)
 
