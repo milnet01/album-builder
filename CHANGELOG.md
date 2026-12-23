@@ -8,6 +8,13 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
 
 ## [Unreleased]
 
+### Added
+
+- **Stop after this song.** (MUSI-0420)
+  Tick Playback → Stop after this song, and the music stops when the
+  current song ends. The next song is ready, so press Play to carry on.
+  The tick clears itself after it has stopped once.
+
 ### Fixed
 
 - **Chinese, Japanese, Korean, Thai and similar text now shows in the Linux download.** (MUSI-0430)

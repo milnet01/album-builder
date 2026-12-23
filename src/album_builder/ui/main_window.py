@@ -627,6 +627,12 @@ class MainWindow(QMainWindow):
 
         # Spec 21: Playback -> Volume Levelling, after View and before Help.
         playback_menu = bar.addMenu(tr("Playback"))
+        # Spec 15 TC-15-37: the controller clears the tick once it has stopped.
+        self._stop_after_action = playback_menu.addAction(tr("Stop after this song"))
+        self._stop_after_action.setCheckable(True)
+        self._stop_after_action.triggered.connect(self._controller.set_stop_after_current)
+        self._controller.stop_after_current_changed.connect(self._stop_after_action.setChecked)
+        playback_menu.addSeparator()
         self._rg_toggle_action = playback_menu.addAction(
             tr("Volume Levelling (ReplayGain)")
         )

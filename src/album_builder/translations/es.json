@@ -314,5 +314,6 @@
  "starts with": "empieza por",
  "{count} songs match": "{count} pistas coinciden",
  "Match all of these rules": "Cumplir todas estas reglas",
- "Match any of these rules": "Cumplir alguna de estas reglas"
+ "Match any of these rules": "Cumplir alguna de estas reglas",
+ "Stop after this song": "Detener después de esta pista"
 }

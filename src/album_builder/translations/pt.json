@@ -314,5 +314,6 @@
  "starts with": "começa com",
  "{count} songs match": "{count} faixas correspondem",
  "Match all of these rules": "Corresponder a todas estas regras",
- "Match any of these rules": "Corresponder a qualquer uma destas regras"
+ "Match any of these rules": "Corresponder a qualquer uma destas regras",
+ "Stop after this song": "Parar depois desta faixa"
 }

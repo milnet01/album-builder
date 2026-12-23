@@ -314,5 +314,6 @@
  "starts with": "beginnt mit",
  "{count} songs match": "{count} Titel passen",
  "Match all of these rules": "Allen diesen Regeln entsprechen",
- "Match any of these rules": "Einer dieser Regeln entsprechen"
+ "Match any of these rules": "Einer dieser Regeln entsprechen",
+ "Stop after this song": "Nach diesem Titel anhalten"
 }

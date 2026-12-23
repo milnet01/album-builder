@@ -414,6 +414,10 @@ and replays it (a fresh `set_source` + `play` of the same path) — auto-replay 
 end. `current_changed` does **not** fire (same track); the now-playing pane and
 glyph already show it.
 
+**With `stop_after_current()` on**, step 1 runs as usual and the option turns
+itself off. Steps 2 and 3 then differ in one way: a track from step 1, the same
+one under repeat `ONE` included, is loaded but not played (TC-15-36).
+
 ### Manual navigation
 
 - `next()` calls `queue.next()` (manual=True). A *different* `Track` -> load+play
@@ -726,6 +730,15 @@ assert on a "playing" state without real async decode uses the Spec 06
   tray Play/Pause, MPRIS `Play` / `PlayPause`) calls them. Added 2026-11-05
   (MUSI-0401): the old routing called `Player.toggle()` on no source, so Play did
   nothing.
+- **TC-15-36** — `set_stop_after_current(True)` lets the current song play on
+  (MUSI-0420). On the next `Player.ended` the queue advances as usual, but the new
+  track is loaded and not played, so Play carries on from it. Under repeat `ONE`
+  that is the same song; at the end of the queue the last song stays current. The
+  option then turns itself off, so it stops playback once. A manual skip leaves it
+  on. Each change emits `stop_after_current_changed(bool)`. It is not saved.
+- **TC-15-37** — *Stop after this song* is the first item of the **Playback** menu
+  (Spec 21), checkable. Its tick sets the option and follows
+  `stop_after_current_changed`.
 
 ## Out of scope (v1 / later phases)
 

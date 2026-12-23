@@ -314,5 +314,6 @@
  "starts with": "تبدأ بـ",
  "{count} songs match": "{count} مقاطع مطابقة",
  "Match all of these rules": "مطابقة كل هذه القواعد",
- "Match any of these rules": "مطابقة أي من هذه القواعد"
+ "Match any of these rules": "مطابقة أي من هذه القواعد",
+ "Stop after this song": "الإيقاف بعد هذا المقطع"
 }

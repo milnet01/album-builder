@@ -632,9 +632,12 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.
 
-- 📋 [MUSI-0420] **Stop after this song.**
+- ✅ [MUSI-0420] **Stop after this song.**
   Clementine: "Stop playback after current track". Distinct from the
   sleep timer in MP-8. Small.
+  Done 2026-12-23. Playback menu tick; Spec 15 TC-15-36 and TC-15-37.
+  Checked with the real player: stops with the next song loaded, Play
+  carries on, and repeat one stops at the start of the same song.
   **Layman:** One click lets the current song finish and then stops playback.
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.

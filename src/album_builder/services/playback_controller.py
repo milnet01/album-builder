@@ -34,6 +34,7 @@ class PlaybackController(QObject):
     # buttons stay coherent. pyqtSignal(object) matching the idiom above.
     shuffle_changed = pyqtSignal(object)  # Type: bool
     repeat_changed = pyqtSignal(object)   # Type: RepeatMode
+    stop_after_current_changed = pyqtSignal(object)  # Type: bool (MUSI-0420)
 
     def __init__(self, player: Player, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -43,6 +44,7 @@ class PlaybackController(QObject):
         # only on an actual change of the playing track (not on a same-track
         # reload like repeat-ONE replay or a jump-to-self restart).
         self._loaded: Track | None = None
+        self._stop_after_current = False
         # Subscribe to the natural end-of-track pulse only. We deliberately do
         # NOT connect player.error: skip-on-error is deferred (Spec 15 TC-15-18).
         self._player.ended.connect(self._on_ended)
@@ -63,6 +65,9 @@ class PlaybackController(QObject):
 
     def repeat_mode(self) -> RepeatMode:
         return self._queue.repeat_mode()
+
+    def stop_after_current(self) -> bool:
+        return self._stop_after_current
 
     def snapshot(self) -> QueueSnapshot:
         return self._queue.snapshot()
@@ -177,7 +182,7 @@ class PlaybackController(QObject):
             and state == PlayerState.STOPPED
             and self._player.resume_point() is not None
         ):
-            # Spec 26 §4.3: the restored song has not played yet; reloading it
+            # Spec 26 §4.3: a restored or cued song has not played yet; reloading it
             # would drop the resume point, so play it from there instead.
             self._player.play()
         else:
@@ -198,12 +203,24 @@ class PlaybackController(QObject):
         self._queue.set_repeat(mode)
         self.repeat_changed.emit(mode)
 
+    def set_stop_after_current(self, enabled: bool) -> None:
+        """Stop when the playing song ends, once (TC-15-36). Not saved."""
+        self._stop_after_current = enabled
+        self.stop_after_current_changed.emit(enabled)
+
     # ---- Internals ---------------------------------------------------
 
     def _on_ended(self) -> None:
         track = self._queue.advance(manual=False)
         if self._queue.shuffle_enabled() and track is not None:
             self.queue_changed.emit(self._queue.play_order())
+        if self._stop_after_current:
+            self.set_stop_after_current(False)
+            if track is not None:
+                # Load without playing, so Play carries on from the next song.
+                self._player.set_source(track.path)
+                self._set_loaded(track)
+            return
         if track is not None:
             self._load_and_play(track)
         # track is None: end of queue under repeat OFF; the Player already

@@ -496,3 +496,69 @@ def test_toggle_with_empty_queue_is_player_toggle(ctl) -> None:
     c.toggle()
     assert player.source() is None
     assert player.play_calls == 1
+
+
+def _end_song(player) -> None:
+    """A natural end: the real Player has stopped by the time it reports it."""
+    player.stop()
+    player.ended.emit()
+
+
+# Spec: TC-15-36 - the song ends, the music stops with the next song ready,
+# the option clears itself, and Play carries on from there (MUSI-0420).
+def test_stop_after_current_cues_next_without_playing(ctl) -> None:
+    c, player = ctl
+    c.play_tracks([A, B, C])
+    changed, current = Spy(c.stop_after_current_changed), Spy(c.current_changed)
+    c.set_stop_after_current(True)
+    assert c.stop_after_current() is True
+    assert player.state() == PlayerState.PLAYING  # the song plays on
+    _end_song(player)
+    assert player.state() == PlayerState.STOPPED
+    assert player.source() == B.path
+    assert c.current_track() == B
+    assert current.args == [B]
+    assert c.stop_after_current() is False
+    assert changed.args == [True, False]
+    c.toggle()
+    assert player.state() == PlayerState.PLAYING
+    _end_song(player)  # one stop only: the next end advances as usual
+    assert player.source() == C.path
+    assert player.state() == PlayerState.PLAYING
+
+
+# Spec: TC-15-36 - repeat ONE stops too, with the same song ready.
+def test_stop_after_current_stops_repeat_one(ctl) -> None:
+    c, player = ctl
+    c.play_tracks([A, B])
+    c.set_repeat(RepeatMode.ONE)
+    c.set_stop_after_current(True)
+    _end_song(player)
+    assert player.state() == PlayerState.STOPPED
+    assert player.source() == A.path
+
+
+# Spec: TC-15-36 - a skip keeps the option on; it applies to the song that ends.
+# At the end of the queue it clears itself and leaves the last song current.
+def test_stop_after_current_survives_skip_and_clears_at_queue_end(ctl) -> None:
+    c, player = ctl
+    c.play_tracks([A, B])
+    c.set_stop_after_current(True)
+    c.next()
+    assert c.stop_after_current() is True
+    assert player.state() == PlayerState.PLAYING
+    _end_song(player)
+    assert player.state() == PlayerState.STOPPED
+    assert c.current_track() == B
+    assert c.stop_after_current() is False
+
+
+# Spec: TC-15-36 - turning it off again before the end changes nothing.
+def test_stop_after_current_can_be_turned_off(ctl) -> None:
+    c, player = ctl
+    c.play_tracks([A, B])
+    c.set_stop_after_current(True)
+    c.set_stop_after_current(False)
+    _end_song(player)
+    assert player.source() == B.path
+    assert player.state() == PlayerState.PLAYING

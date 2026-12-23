@@ -314,5 +314,6 @@
  "starts with": "begin met",
  "{count} songs match": "{count} snitte pas",
  "Match all of these rules": "Pas by al hierdie reëls",
- "Match any of these rules": "Pas by enige van hierdie reëls"
+ "Match any of these rules": "Pas by enige van hierdie reëls",
+ "Stop after this song": "Stop ná hierdie snit"
 }

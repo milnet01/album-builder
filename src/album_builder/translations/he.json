@@ -314,5 +314,6 @@
  "starts with": "מתחיל ב־",
  "{count} songs match": "{count} שירים תואמים",
  "Match all of these rules": "התאמה לכל הכללים האלה",
- "Match any of these rules": "התאמה לאחד מהכללים האלה"
+ "Match any of these rules": "התאמה לאחד מהכללים האלה",
+ "Stop after this song": "עצירה אחרי השיר הזה"
 }

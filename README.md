@@ -71,6 +71,8 @@ See [`CHANGELOG.md`](CHANGELOG.md) for what changed in each release.
 - **Fits into your desktop.** Play, pause and skip from your desktop's
   media controls, your keyboard's media keys, the lock screen or the
   system tray icon.
+- **Stops when you want.** Tick *Playback → Stop after this song* and the
+  music stops when the current song ends (not released yet).
 - **Evens out volume.** Turn on *Playback → Volume Levelling* and songs
   that carry ReplayGain tags play at a matched loudness.
 - **Has themes.** Choose a light or dark look under *View → Theme*.
