@@ -344,5 +344,6 @@
  "Nothing was left there.": "לא נשאר שם דבר.",
  "Part of the copy is still in {folder}.": "חלק מההעתק עדיין נמצא ב-{folder}.",
  "Cannot delete album": "לא ניתן למחוק את האלבום",
- "Your last changes could not be saved: {error}. The app will try again after your next change and when you close it.": "לא ניתן היה לשמור את השינויים האחרונים שלך: {error}. היישום ינסה שוב אחרי השינוי הבא ובעת סגירתו."
+ "Your last changes could not be saved: {error}. The app will try again after your next change and when you close it.": "לא ניתן היה לשמור את השינויים האחרונים שלך: {error}. היישום ינסה שוב אחרי השינוי הבא ובעת סגירתו.",
+ "These album folders were not opened, because they are damaged or a copy of another album: {names}. Their files are still there.": "תיקיות האלבומים האלה לא נפתחו כי הן פגומות או עותק של אלבום אחר: {names}. הקבצים שלהן עדיין שם."
 }

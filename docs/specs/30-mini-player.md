@@ -196,6 +196,12 @@ Each *Test:* names the rule its fixture isolates.
 - **INV-16** (TC-30-16) — A full window that another program makes smaller than `MIN_WINDOW_WIDTH` × `MIN_WINDOW_HEIGHT` returns to its last usable size, and the small size is never saved. It tries at most `MAX_UNSQUASH` times per show.
   *Test:* `tests/ui/test_TC_30_mini_swap.py::test_a_squashed_full_window_recovers_and_is_not_saved`.
   *Breaks when:* a desktop window script gives the full window the mini player's size on the swap back.
+- **INV-17** (TC-30-17) — Quitting without ever opening the full window keeps the saved pane widths.
+  *Test:* `tests/ui/test_TC_10_30_disk_trouble.py::test_pane_widths_survive_a_run_in_the_mini_player`.
+  *Breaks when:* a save reads the sizes of panes that were never shown.
+- **INV-18** (TC-30-18) — KWin placement never raises, also when the temporary folder cannot be made.
+  *Test:* `tests/ui/test_TC_10_30_disk_trouble.py::test_leaving_the_mini_player_survives_a_full_temporary_folder`.
+  *Breaks when:* `_run_script` makes its folder outside its error handling.
 
 ## 6. Failure modes
 
@@ -248,6 +254,8 @@ Each is written and seen failing before its code. All UI tests run offscreen wit
 | INV-14 (TC-30-14) | `tests/ui/test_TC_30_mini_swap.py::test_mini_follows_the_theme` |
 | INV-15 (TC-30-15) | `tests/services/test_TC_30_window_placement.py::test_a_reused_script_id_still_runs_the_new_script` with a fake KWin |
 | INV-16 (TC-30-16) | `tests/ui/test_TC_30_mini_swap.py::test_a_squashed_full_window_recovers_and_is_not_saved`; the KWin case by hand in a private session |
+| INV-17 (TC-30-17) | `tests/ui/test_TC_10_30_disk_trouble.py::test_pane_widths_survive_a_run_in_the_mini_player` |
+| INV-18 (TC-30-18) | `tests/ui/test_TC_10_30_disk_trouble.py::test_leaving_the_mini_player_survives_a_full_temporary_folder` |
 | Layout reads well at 560 px in every language (§4.2) | nothing; checked by eye in English and one right-to-left language |
 
 ## 11. Cross-doc impact

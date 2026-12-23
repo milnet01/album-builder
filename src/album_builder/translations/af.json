@@ -344,5 +344,6 @@
  "Nothing was left there.": "Niks is daar agtergelaat nie.",
  "Part of the copy is still in {folder}.": "'n Deel van die kopie is nog in {folder}.",
  "Cannot delete album": "Kan nie die album uitvee nie",
- "Your last changes could not be saved: {error}. The app will try again after your next change and when you close it.": "Jou laaste veranderinge kon nie gestoor word nie: {error}. Die toepassing sal weer probeer ná jou volgende verandering en wanneer jy dit toemaak."
+ "Your last changes could not be saved: {error}. The app will try again after your next change and when you close it.": "Jou laaste veranderinge kon nie gestoor word nie: {error}. Die toepassing sal weer probeer ná jou volgende verandering en wanneer jy dit toemaak.",
+ "These album folders were not opened, because they are damaged or a copy of another album: {names}. Their files are still there.": "Hierdie albumlêergidse is nie oopgemaak nie, want hulle is beskadig of 'n kopie van 'n ander album: {names}. Hul lêers is nog daar."
 }

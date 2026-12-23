@@ -17,6 +17,7 @@ from PyQt6.QtCore import QObject, pyqtSignal
 from album_builder.domain.album import Album, validate_name
 from album_builder.domain.slug import slugify, unique_slug
 from album_builder.persistence.album_io import (
+    ALBUM_JSON,
     AlbumDirCorrupt,
     load_album,
     save_album,
@@ -127,6 +128,8 @@ class AlbumStore(QObject):
         self._albums: dict[UUID, Album] = {}
         self._folders: dict[UUID, Path] = {}
         self._current_id: UUID | None = None
+        # Album folders the last rescan left out: damaged, or a copy of another.
+        self.not_opened: tuple[str, ...] = ()
         self._writer = DebouncedWriter(parent=self)
         self._writer.failed.connect(self.save_failed)
         # Spec 08 §`_commit_export` drift-detection: albums flagged
@@ -190,8 +193,12 @@ class AlbumStore(QObject):
         """
         new_albums: dict[UUID, Album] = {}
         new_folders: dict[UUID, Path] = {}
+        not_opened: list[str] = []
         try:
-            entries = sorted(self._albums_dir.iterdir() if self._albums_dir.exists() else [])
+            entries = sorted(
+                self._albums_dir.iterdir() if self._albums_dir.exists() else [],
+                key=lambda entry: (len(entry.name), entry.name),
+            )
         except OSError as exc:
             # PermissionError / OSError on iterdir leaves the store untouched
             # rather than blanked. The caller can retry once the underlying
@@ -211,11 +218,20 @@ class AlbumStore(QObject):
                 album = load_album(entry)
             except AlbumDirCorrupt as exc:
                 logger.warning("skipping corrupt album dir %s: %s", entry, exc)
+                if (entry / ALBUM_JSON).exists():  # else just some other folder
+                    not_opened.append(entry.name)
                 continue
             except Exception as exc:
                 # Defensive: any unexpected exception (e.g. a future
                 # _deserialize bug) shouldn't abort the whole rescan.
                 logger.exception("unexpected error loading %s: %s", entry, exc)
+                not_opened.append(entry.name)
+                continue
+            if album.id in new_albums:
+                # A folder copied as a backup. Shortest name first, above, so the
+                # album the user works in stays the original.
+                logger.warning("%s holds a copy of %s", entry, new_folders[album.id])
+                not_opened.append(entry.name)
                 continue
             # Phase 4 self-heal: wipe stale .export.new/ + sweep half-pair
             # reports/ entries + flag drift for next-mutation regen. Each
@@ -250,6 +266,7 @@ class AlbumStore(QObject):
         # the prior state intact.
         self._albums = new_albums
         self._folders = new_folders
+        self.not_opened = tuple(not_opened)
 
     def list(self) -> list[Album]:
         # Spec 00 §Sort order: case-insensitive, locale-aware. casefold() is

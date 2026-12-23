@@ -388,6 +388,12 @@ class MainWindow(QMainWindow):
         # Spec 17 §Startup degradation: a corrupt playlists.json started an
         # empty catalogue without touching the file (it is renamed to
         # .corrupt.bak on the first save). Tell the user via a toast.
+        if store.not_opened:
+            self._show_toast(tr(
+                "These album folders were not opened, because they are damaged or a "
+                "copy of another album: {names}. Their files are still there.",
+                names=", ".join(store.not_opened),
+            ))
         if self._playlist_store.load_failed:
             self._show_toast(tr(
                 "playlists.json was unreadable; started an empty list. "
@@ -2280,7 +2286,8 @@ class MainWindow(QMainWindow):
         # at restore time. We normalise to a fixed small total so
         # state.json doesn't grow with display DPI - the absolute values
         # would otherwise drift between screens.
-        pixels = self.splitter.sizes()
+        # Not shown yet (a mini-player start): its sizes are still to be restored.
+        pixels = self._restore_splitter_sizes or self.splitter.sizes()
         ratios = _hamilton_ratios(pixels, SPLITTER_RATIO_TOTAL)
         # Spec 26: a maximised window keeps the size it returns to when
         # un-maximised, not the full-screen size.

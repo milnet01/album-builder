@@ -168,3 +168,37 @@ def test_song_text_is_never_formatting(main_window) -> None:
             label = getattr(card, f"{name}_label", None)
             if label is not None:
                 assert label.textFormat() == Qt.TextFormat.PlainText, (type(card), name)
+
+
+def test_a_copied_album_folder_is_told_at_start(main_window, tmp_path, qtbot, monkeypatch) -> None:
+    # Spec: TC-10-31
+    import shutil
+
+    from album_builder.persistence.state_io import AppState
+    from album_builder.services.album_store import AlbumStore
+    from album_builder.ui.main_window import MainWindow
+
+    AlbumStore(tmp_path / "Other").create(name="Mix", target_count=2)
+    shutil.copytree(tmp_path / "Other" / "mix", tmp_path / "Other" / "mix (1)")
+    toasts: list[str] = []
+    monkeypatch.setattr(MainWindow, "_show_toast", lambda _self, text: toasts.append(text))
+    window = MainWindow(
+        AlbumStore(tmp_path / "Other"), main_window._library_watcher, AppState(), tmp_path
+    )
+    qtbot.addWidget(window)
+    assert any("mix (1)" in text for text in toasts)
+
+
+def test_pane_widths_survive_a_run_in_the_mini_player(main_window) -> None:
+    # Spec: TC-30-17. The panes were never shown, so they have no widths yet.
+    main_window._restore_splitter_sizes = [2, 3, 8]
+    main_window._save_state_now()
+    assert main_window._state.window.splitter_sizes == [2, 3, 8]
+
+
+def test_leaving_the_mini_player_survives_a_full_temporary_folder(monkeypatch) -> None:
+    # Spec: TC-30-18
+    from album_builder.services import window_placement
+
+    monkeypatch.setattr(window_placement.tempfile, "mkdtemp", _full)
+    assert window_placement.KWinPlacement().read_position(None) is None

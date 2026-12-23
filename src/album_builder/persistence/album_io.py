@@ -219,6 +219,15 @@ def save_album_for_unapprove(folder: Path, album: Album) -> None:
     _write_album_json(folder, album)                  # step 3
 
 
+def _save_repair(folder: Path, album: Album) -> None:
+    """Write a repair made while loading. On a full or read-only drive the album
+    is still good in memory, and the repair is simply made again next time."""
+    try:
+        save_album(folder, album)
+    except OSError as exc:
+        logger.warning("%s: could not save the repaired album.json: %s", folder, exc)
+
+
 def load_album(folder: Path) -> Album:
     path = folder / ALBUM_JSON
     if not path.exists():
@@ -267,7 +276,7 @@ def load_album(folder: Path) -> Album:
             logger.warning(
                 "%s: relative paths or target_count<len(track_paths) self-healed", path,
             )
-        save_album(folder, album)
+        _save_repair(folder, album)
 
     # Self-heal: marker / status mismatch  -- TC-02-17, TC-02-18
     marker = folder / APPROVED_MARKER
@@ -276,14 +285,14 @@ def load_album(folder: Path) -> Album:
         album.status = AlbumStatus.APPROVED
         if album.approved_at is None:
             album.approved_at = datetime.now(UTC)
-        save_album(folder, album)
+        _save_repair(folder, album)
     elif album.status == AlbumStatus.APPROVED and not marker.exists():
         # Symmetric with the marker-present-status-draft branch: route the
         # heal through save_album so updated_at bumps and any downstream
         # mtime watcher picks up the change. save_album reconciles the
         # marker as a side-effect (touching it because status==APPROVED).
         logger.warning("%s: status=approved but .approved missing; writing marker", path)
-        save_album(folder, album)
+        _save_repair(folder, album)
 
     # Self-heal: crash mid-rename -- the on-disk folder slug and the in-JSON
     # `name` disagree (Spec 02 §Errors). AlbumStore.rename renames the folder
@@ -313,6 +322,6 @@ def load_album(folder: Path) -> Album:
                 "%s: folder slug %r disagrees with in-JSON name; self-healing "
                 "name to %r (Spec 02 crash mid-rename)", path, folder.name, derived,
             )
-            save_album(folder, album)
+            _save_repair(folder, album)
 
     return album

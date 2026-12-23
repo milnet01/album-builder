@@ -256,7 +256,11 @@ class KWinPlacement:
     def _run_script(self, js: str, while_loaded: Callable[[], None]) -> None:
         """Load and run `js`, call `while_loaded`, then unload it and delete
         its private file. Never raises."""
-        folder = tempfile.mkdtemp(prefix="album-builder-kwin-")
+        try:
+            folder = tempfile.mkdtemp(prefix="album-builder-kwin-")
+        except OSError as exc:
+            logger.info("could not write the mini player script: %s", exc)
+            return
         name = f"album_builder_{secrets.token_hex(6)}"
         try:
             path = Path(folder) / "script.js"

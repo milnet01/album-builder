@@ -344,5 +344,6 @@
  "Nothing was left there.": "لم يُترك شيء هناك.",
  "Part of the copy is still in {folder}.": "ما زال جزء من النسخة في {folder}.",
  "Cannot delete album": "تعذّر حذف الألبوم",
- "Your last changes could not be saved: {error}. The app will try again after your next change and when you close it.": "تعذّر حفظ آخر تغييراتك: {error}. سيحاول التطبيق مرة أخرى بعد تغييرك التالي وعند إغلاقه."
+ "Your last changes could not be saved: {error}. The app will try again after your next change and when you close it.": "تعذّر حفظ آخر تغييراتك: {error}. سيحاول التطبيق مرة أخرى بعد تغييرك التالي وعند إغلاقه.",
+ "These album folders were not opened, because they are damaged or a copy of another album: {names}. Their files are still there.": "لم تُفتح مجلدات الألبومات هذه لأنها تالفة أو نسخة من ألبوم آخر: {names}. ملفاتها ما زالت موجودة."
 }

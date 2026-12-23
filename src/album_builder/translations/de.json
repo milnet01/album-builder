@@ -344,5 +344,6 @@
  "Nothing was left there.": "Dort wurde nichts zurückgelassen.",
  "Part of the copy is still in {folder}.": "Ein Teil der Kopie ist noch in {folder}.",
  "Cannot delete album": "Album kann nicht gelöscht werden",
- "Your last changes could not be saved: {error}. The app will try again after your next change and when you close it.": "Deine letzten Änderungen konnten nicht gespeichert werden: {error}. Die App versucht es nach deiner nächsten Änderung und beim Schließen erneut."
+ "Your last changes could not be saved: {error}. The app will try again after your next change and when you close it.": "Deine letzten Änderungen konnten nicht gespeichert werden: {error}. Die App versucht es nach deiner nächsten Änderung und beim Schließen erneut.",
+ "These album folders were not opened, because they are damaged or a copy of another album: {names}. Their files are still there.": "Diese Albumordner wurden nicht geöffnet, weil sie beschädigt oder eine Kopie eines anderen Albums sind: {names}. Ihre Dateien sind noch da."
 }
