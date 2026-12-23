@@ -155,6 +155,11 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   same spot all pass; Spec 29/30 glyphs render. Linux offscreen: Spec
   31 editor fits in en/de/ar/he; "New smart" fits at 1280 px. Still
   owed: on-top and position by hand on the real KDE Wayland desktop.
+  2026-12-23, owner asked for the mini player check to be automated:
+  real clicks, drags and keys in a private kwin_wayland 6.8.4 session,
+  41 checks, all pass (on top, pin on/off, controls, move, resize,
+  swap both ways, close and relaunch at the same spot, and recovery
+  from a copy of Perch 2.0.2's resize). Nothing owed for MP-6.
   **Layman:** Give the player tab the everyday features people expect from Spotify or WinAmp, such as resuming where you left off and favourites.
   Kind: implement.
 
@@ -545,6 +550,8 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   Evidence: Scratchpad/Album_Builder/shots/sheet-mini2.png.
   Fixed 2026-12-22 in 0aa6ebf: floor and default 560 px (owner's
   choice), TC-30-13.
+  Release note (1.3.0): no CHANGELOG entry; no released version had this
+  fault.
   **Layman:** At its normal size the mini player cuts the song title to two letters and clips the Back/Play/Next buttons.
   Kind: fix.
   Source: in-session-2026-12-22 pre-release check.
@@ -554,6 +561,8 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   never reaches it, and _apply_theme does not restyle it. Blocks 1.3.0.
   Fixed 2026-12-22 in 0aa6ebf: _apply_theme styles the mini player too,
   TC-30-14.
+  Release note (1.3.0): no CHANGELOG entry; no released version had this
+  fault.
   **Layman:** The mini player shows in the plain system colours instead of the app's chosen theme.
   Kind: fix.
   Source: in-session-2026-12-22 pre-release check.
