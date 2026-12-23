@@ -54,3 +54,11 @@ def test_a_file_that_cannot_be_read_now_is_left_alone(path: Path, monkeypatch) -
     settings.write_audio(audio)
     monkeypatch.undo()
     assert path.read_text(encoding="utf-8") == '{"tracks_folder": "/m"}'
+
+
+def test_a_newer_file_with_a_byte_order_mark_is_not_saved_over(path: Path) -> None:
+    # Spec: TC-10-27
+    data = b'\xef\xbb\xbf{"schema_version": 99}'
+    path.write_bytes(data)
+    settings.write_audio(settings.read_audio())
+    assert path.read_bytes() == data

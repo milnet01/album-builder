@@ -81,22 +81,63 @@ def test_a_dropped_network_drive_is_reported(main_window, monkeypatch) -> None:
     assert len(errors) == 1
 
 
-def test_starting_without_the_music_keeps_the_saved_queue(main_window, monkeypatch) -> None:
+def test_starting_without_the_music_keeps_the_saved_queue(
+    main_window, tmp_path, qtbot
+) -> None:
     # Spec: TC-26-17
-    from types import SimpleNamespace
+    from album_builder.persistence.state_io import AppState
+    from album_builder.services.album_store import AlbumStore
+    from album_builder.services.library_watcher import LibraryWatcher
+    from album_builder.ui.main_window import MainWindow
 
     songs = list(main_window._library_watcher.library().tracks)[:2]
     main_window._controller.play_tracks(songs)
-    main_window._save_state_now(12.0)
-    saved = main_window._state.playback
-    assert len(saved.entries) == 2
-    main_window._controller.play_tracks([])
-    monkeypatch.setattr(
-        main_window._library_watcher, "library", lambda: SimpleNamespace(tracks=())
+    saved = main_window._controller.snapshot()
+    drive = tmp_path / "drive"
+    drive.mkdir()
+    window = MainWindow(
+        AlbumStore(tmp_path / "Other"), LibraryWatcher(drive),
+        AppState(playback=saved, position_seconds=12.0), tmp_path / "Other",
     )
-    main_window._save_state_now()
-    assert main_window._state.playback == saved
-    assert main_window._state.position_seconds == 12.0
+    qtbot.addWidget(window)
+    window._save_state_now()
+    assert (window._state.playback, window._state.position_seconds) == (saved, 12.0)
+    # Plugging the drive in must not lose it either.
+    for song in songs:
+        (drive / song.path.name).write_bytes(song.path.read_bytes())
+    window._library_watcher.refresh()
+    assert window._library_watcher.library().tracks
+    window._save_state_now()
+    assert window._state.playback == saved
+    # Playing something new replaces it.
+    window._controller.play_tracks(list(window._library_watcher.library().tracks)[:1])
+    window._save_state_now()
+    assert len(window._state.playback.entries) == 1
+
+
+def test_a_failed_delete_or_rename_keeps_the_unsaved_edit(main_window, monkeypatch) -> None:
+    # Spec: TC-10-30
+    from album_builder.services import album_store as module
+
+    store = main_window._store
+    album = store.create(name="Mix", target_count=2)
+    monkeypatch.setattr(module.shutil, "move", _full)
+    monkeypatch.setattr(Path, "rename", _full)
+    for attempt in (lambda: store.delete(album.id), lambda: store.rename(album.id, "New")):
+        store.schedule_save(album.id)
+        with pytest.raises(OSError):
+            attempt()
+        assert album.id in store._writer._pending
+    assert store.get(album.id).name == "Mix"
+
+
+def test_a_dropped_drive_does_not_stop_the_library_watcher(main_window, monkeypatch) -> None:
+    # Spec: TC-10-30
+    def gone(*_args, **_kwargs):
+        raise OSError(errno.ENOTCONN, "Transport endpoint is not connected")
+
+    monkeypatch.setattr(Path, "exists", gone)
+    main_window._library_watcher._rebind_watch()
 
 
 def test_play_after_looking_at_another_row_shows_the_right_song(main_window) -> None:

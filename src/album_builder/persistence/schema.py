@@ -37,7 +37,7 @@ def written_by_newer(path: Path, current: int) -> bool:
     settings.json) check this before saving, so an older app never
     overwrites a newer app's file (MUSI-0384)."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         return False
     version = data.get("schema_version") if isinstance(data, dict) else None

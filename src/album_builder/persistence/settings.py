@@ -253,6 +253,9 @@ def _write_settings(data: dict) -> None:
         return
     except ValueError:
         backup_corrupt_file(path)
+        if path.exists():
+            logger.warning("settings.json: could not be backed up; not saving over it")
+            return
     data["schema_version"] = SETTINGS_SCHEMA_VERSION
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_text(path, json.dumps(data, indent=2, sort_keys=True))

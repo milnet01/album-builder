@@ -555,6 +555,11 @@ class MainWindow(QMainWindow):
         # Spec 26 §4.3: restore the listening session, paused. It goes through
         # the controller, so current_changed drives the now-playing cards,
         # lyrics and ReplayGain exactly as auto-advance does.
+        # No songs is most often a music drive that is not plugged in. Keep the
+        # saved queue, also after it is plugged in, until something new is played.
+        self._keep_saved_session = bool(
+            state.playback.entries and not library_watcher.library().tracks
+        )
         self._restore_session(state)
         self._wire_session_saves()
         self.tabs.setCurrentWidget(self._tab_by_name[state.last_tab])
@@ -2294,9 +2299,9 @@ class MainWindow(QMainWindow):
             maximized=maximized,
         )
         playback = self._controller.snapshot()
-        # An empty library is most often a music drive that is not plugged in:
-        # keep the saved queue for when it is back.
-        if playback.entries or self._library_watcher.library().tracks:
+        if playback.entries:
+            self._keep_saved_session = False
+        if not self._keep_saved_session:
             self._state.playback = playback
             self._state.position_seconds = (
                 self._session_position() if position is None else position

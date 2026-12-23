@@ -203,7 +203,7 @@ Each *Test:* names the rule its fixture isolates.
 - **INV-16** (TC-26-16) — Restored shuffle and repeat show checked on both transport bars (Spec 18).
   *Test:* `tests/ui/test_TC_26_session_restore.py::test_modes_shown`.
   *Breaks when:* restore sets the queue's modes without emitting `shuffle_changed` / `repeat_changed`.
-- **INV-17** (TC-26-17) — Starting with an empty library, such as an unplugged music drive, keeps the saved queue and position.
+- **INV-17** (TC-26-17) — Starting with an empty library, such as an unplugged music drive, keeps the saved queue and position until something new is played.
   *Test:* `tests/ui/test_TC_10_30_disk_trouble.py::test_starting_without_the_music_keeps_the_saved_queue`.
   *Breaks when:* a save with no songs in the library writes the empty queue over the saved one.
 

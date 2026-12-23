@@ -333,7 +333,7 @@ A malformed `updates` value reads as its default (Spec 28 §4.8). The block is o
 
 | Condition | Behavior |
 |---|---|
-| Disk full during write | `os.replace` never runs, the original file is intact. Toast naming the error. Retry on next mutation and on quit (TC-10-28). |
+| Disk full during write | `os.replace` never runs, the original file is intact. Toast naming the error, or only a log line for play history (Spec 29). Retry on next mutation and on quit (TC-10-28). |
 | Permission denied | Same — original intact, toast surfaced. |
 | Concurrent processes (two app instances) | Last writer wins. We don't use file locks for v1; the app is single-instance via QSingleApplication (Spec 12). |
 | Partial JSON (corrupt previous write) | `json.load` raises → file is treated as missing for that album → that album is skipped on load with a warning toast and a `.bak` is preserved. |

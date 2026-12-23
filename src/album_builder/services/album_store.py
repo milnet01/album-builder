@@ -343,13 +343,17 @@ class AlbumStore(QObject):
 
         # Disk op (the failure-prone step). EBUSY/EACCES/EXDEV here leaves
         # in-memory and on-disk state intact — caller can retry. L5-H1.
-        if new_folder != old_folder:
-            old_folder.rename(new_folder)
-            self._folders[album_id] = new_folder
+        try:
+            if new_folder != old_folder:
+                old_folder.rename(new_folder)
+                self._folders[album_id] = new_folder
 
-        # Disk consistent — now safe to mutate domain state and persist.
-        album.rename(trimmed)
-        save_album(new_folder, album)
+            # Disk consistent — now safe to mutate domain state and persist.
+            album.rename(trimmed)
+            save_album(new_folder, album)
+        except OSError:
+            self.schedule_save(album_id)  # keep the edits whose save was cancelled
+            raise
         self.album_renamed.emit(album)
 
     def delete(self, album_id: UUID) -> None:
@@ -365,18 +369,22 @@ class AlbumStore(QObject):
         # because the parent no longer exists). L5-M3.
         self._writer.cancel(album_id)
 
-        if folder is not None and folder.exists():
-            trash = self._albums_dir / TRASH_DIRNAME
-            trash.mkdir(exist_ok=True)
-            # L5-M1: cross-FS check on first lazy `.trash` creation.
-            self._check_trash_same_filesystem()
-            # Microsecond precision (UTC, matching the rest of the codebase)
-            # so two rapid deletes of albums sharing a folder name (delete -
-            # recreate - delete cycle) don't land on the same trash path
-            # and cause shutil.move to silently nest the second inside the
-            # first.
-            stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
-            shutil.move(str(folder), str(trash / f"{folder.name}-{stamp}"))
+        try:
+            if folder is not None and folder.exists():
+                trash = self._albums_dir / TRASH_DIRNAME
+                trash.mkdir(exist_ok=True)
+                # L5-M1: cross-FS check on first lazy `.trash` creation.
+                self._check_trash_same_filesystem()
+                # Microsecond precision (UTC, matching the rest of the codebase)
+                # so two rapid deletes of albums sharing a folder name (delete -
+                # recreate - delete cycle) don't land on the same trash path
+                # and cause shutil.move to silently nest the second inside the
+                # first.
+                stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
+                shutil.move(str(folder), str(trash / f"{folder.name}-{stamp}"))
+        except OSError:
+            self.schedule_save(album_id)  # keep the edits whose save was cancelled
+            raise
 
         # Compute the post-delete state in full BEFORE emitting any signal.
         # Without this, a slot connected to album_removed that raises (Qt
