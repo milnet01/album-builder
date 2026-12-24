@@ -613,8 +613,8 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   length, CD fit, and the most even vinyl split (Spec 05 TC-05-17).
   Not built: choosing where side B starts, and sides in the report; both
   need something new saved in the album file.
-  Waiting-on: user (do you want to choose the sides yourself?, 2026-12-24).
-  Recommended: no, unless you plan to press a record.
+  Decided 2026-12-24 (user): no choosing of sides, and no sides in the
+  report. The suggested split is enough.
   **Layman:** Warns when the album is too long for a CD, or a vinyl side is too long, and lets you split songs into side A and side B.
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.
