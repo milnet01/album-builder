@@ -115,6 +115,19 @@ def run() -> int:
         started, _pid = QProcess.startDetached(str(launch.program), list(launch.arguments))
         if not started:
             print(f"album-builder: could not start {launch.program}", file=sys.stderr)
+    return _end(rc, busy=window.still_timing_lyrics())
+
+
+def _end(rc: int, *, busy: bool) -> int:
+    """Return `rc`, or end the process here when lyric timing is still busy.
+
+    Qt aborts the process when a running thread is destroyed, and waiting could
+    take minutes. closeEvent has saved everything by now, and a cancelled
+    worker writes no file, so nothing is lost by leaving at once."""
+    if busy:
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(rc)
     return rc
 
 

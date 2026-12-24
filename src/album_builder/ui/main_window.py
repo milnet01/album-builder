@@ -2164,6 +2164,10 @@ class MainWindow(QMainWindow):
         if not self._shut_down:
             self.close()
 
+    def still_timing_lyrics(self) -> bool:
+        """True when lyric timing outlived closeEvent (see `app._end`)."""
+        return self._alignment.thread_running()
+
     def closeEvent(self, e) -> None:
         self._shut_down = True
         # Spec 30 §4.3: read the mini player's spot while it still shows (KWin
@@ -2196,6 +2200,7 @@ class MainWindow(QMainWindow):
             # A stopped copy removes what it made, so it leaves no half folder.
             self._copy_worker.requestInterruption()
             self._copy_worker.wait()
+        self._alignment.shutdown()
         # Spec 28 §6: stop an update check or download; it deletes its
         # temporary file.
         self._updates.shutdown()

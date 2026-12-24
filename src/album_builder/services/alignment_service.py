@@ -180,6 +180,20 @@ class AlignmentService(QObject):
         # Spec 07 §Errors: "status reverts to `not yet aligned`." L4-M5.
         self.status_changed.emit(track_path, AlignmentStatus.NOT_YET_ALIGNED)
 
+    def shutdown(self, wait_ms: int = 1000) -> None:
+        """Drop the waiting songs and ask the running one to stop. WhisperX
+        cannot be stopped inside a step, so this waits only `wait_ms`;
+        `thread_running` then says whether it is still busy."""
+        self._waiting.clear()
+        if self._current is not None:
+            worker = self._current[1]
+            self._cancelled.add(worker)
+            worker.requestInterruption()
+            worker.wait(wait_ms)
+
+    def thread_running(self) -> bool:
+        return self._current is not None and self._current[1].isRunning()
+
     # ---- Internal ----------------------------------------------------
 
     def _is_current(self, path: Path) -> bool:

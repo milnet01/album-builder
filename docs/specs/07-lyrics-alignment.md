@@ -183,6 +183,7 @@ Each clause is a testable assertion. Tests must reference its TC ID via a `# Spe
 - **TC-07-18** — Each lyric line is timed by matching its words to the words WhisperX heard, not by its position among transcript segments. Case and punctuation are ignored. An unheard line sits evenly between its timed neighbours; trailing unheard lines take the latest heard end time; times never decrease.
 - **TC-07-19** — A transcript with no words fails the alignment: `failed` is emitted, no `.lrc` is written, and nothing reports `ready` with every line at 0:00. Both models are freed when the song ends, success or not.
 - **TC-07-20** — One alignment runs at a time. A request made while one runs waits in arrival order, with status `waiting...`. Asking again for a waiting or running song does nothing. Cancelling a waiting song removes it from the queue. The next song starts when the running worker's thread ends. Switching to a song that is waiting shows `waiting...`.
+- **TC-07-21** — Quitting while a song is being timed drops the waiting songs, asks the running one to stop and waits at most a second. If it is still busy, the process ends at once with its normal exit code, after everything is saved; no `.lrc` is written.
 
 (Slow-integration "real alignment" tests stay opt-in / `@pytest.mark.slow` — they're not part of the default test contract.)
 

@@ -202,3 +202,11 @@ def test_leaving_the_mini_player_survives_a_full_temporary_folder(monkeypatch) -
 
     monkeypatch.setattr(window_placement.tempfile, "mkdtemp", _full)
     assert window_placement.KWinPlacement().read_position(None) is None
+
+
+def test_closing_the_window_stops_lyric_timing(main_window, monkeypatch) -> None:
+    # Spec: TC-07-21
+    stopped: list[bool] = []
+    monkeypatch.setattr(main_window._alignment, "shutdown", lambda: stopped.append(True))
+    main_window.close()
+    assert stopped == [True] and not main_window.still_timing_lyrics()
