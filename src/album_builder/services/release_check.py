@@ -17,6 +17,7 @@ from album_builder.domain.album import Album
 from album_builder.domain.library import Library
 from album_builder.domain.track import Track
 from album_builder.i18n import tr
+from album_builder.services.report import whole_pictures_only
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +86,7 @@ def _cover_size(album: Album, tracks: list[Track]) -> tuple[int, int] | None:
         if not data:
             continue
         try:
-            with Image.open(io.BytesIO(data)) as image:
+            with whole_pictures_only(), Image.open(io.BytesIO(data)) as image:
                 image.load()  # the size alone would accept a cut-off picture
                 return image.size
         except Exception as exc:  # Pillow raises several types on bad bytes

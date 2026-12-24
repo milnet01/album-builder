@@ -10,17 +10,18 @@ from types import SimpleNamespace
 
 import mutagen
 import pytest
-from PIL import Image
+from PIL import Image, ImageFile
 from PyQt6.QtWidgets import QMessageBox
 
 from album_builder.domain.album import Album
 from album_builder.domain.library import Library
 from album_builder.services.release_check import has_cd_quality, release_notes
+from album_builder.services.report import _normalise_cover
 
 
-def _picture(width: int, height: int) -> bytes:
+def _picture(width: int, height: int, kind: str = "PNG") -> bytes:
     out = io.BytesIO()
-    Image.new("RGB", (width, height)).save(out, "PNG")
+    Image.new("RGB", (width, height)).save(out, kind)
     return out.getvalue()
 
 
@@ -65,6 +66,27 @@ def test_an_album_a_shop_would_take_gets_no_notes(notes_for) -> None:
 def test_a_cover_too_small_or_not_square_is_named(notes_for, cover, says) -> None:
     [note] = notes_for(cover_data=cover)
     assert says in note
+
+
+# Spec: TC-09-34 - importing WeasyPrint makes Pillow accept cut-off pictures.
+@pytest.mark.parametrize("kind", ["PNG", "JPEG"])
+def test_a_cut_off_cover_is_named_after_a_pdf_was_made(notes_for, monkeypatch, kind) -> None:
+    monkeypatch.setattr(ImageFile, "LOAD_TRUNCATED_IMAGES", True)
+    whole = _picture(1400, 1400, kind)
+    [note] = notes_for(cover_data=whole[:len(whole) // 2])
+    assert "no cover picture" in note
+    assert ImageFile.LOAD_TRUNCATED_IMAGES  # WeasyPrint still gets its setting
+
+
+# Spec: TC-09-34 - the report passes over the same pictures, large or small.
+@pytest.mark.parametrize("kind", ["PNG", "JPEG"])
+@pytest.mark.parametrize("side", [400, 1400])
+@pytest.mark.parametrize("pdf_made", [False, True])
+def test_the_report_never_prints_a_cut_off_cover(monkeypatch, kind, side, pdf_made) -> None:
+    monkeypatch.setattr(ImageFile, "LOAD_TRUNCATED_IMAGES", pdf_made)
+    whole = _picture(side, side, kind)
+    assert _normalise_cover(whole)
+    assert _normalise_cover(whole[:len(whole) // 2]) is None
 
 
 # Spec: TC-09-34
