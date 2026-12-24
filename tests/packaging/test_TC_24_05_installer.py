@@ -92,7 +92,15 @@ def test_workflows_ship_and_sign_the_installer() -> None:
     assert '"AlbumBuilder-$v-windows-x64-setup.exe"' in wait
 
 
-# Spec: TC-24-05 - [InstallDelete] removes the old libraries first, so a Cancel
-# during the copy would leave no working app.
+# Spec: TC-24-05 - an update runs unattended; stopping it part-way has no use.
 def test_the_copy_cannot_be_cancelled() -> None:
     assert _setup_keys()["AllowCancelDuringInstall"] == "no"
+
+
+# Spec: TC-24-05 - INV-24-16. The run that proves it is by hand, on Windows.
+def test_the_old_version_is_set_aside_not_deleted() -> None:
+    text = ISS.read_text(encoding="utf-8")
+    deleted = text.split("[InstallDelete]", 1)[1].split("\n[", 1)[0]
+    assert not re.search(r'Name: "\{app\}\\_internal"', deleted)
+    assert "BeforeInstall: SetOldAside" in deleted
+    assert "PutOldBack" in text.split("procedure DeinitializeSetup", 1)[1]

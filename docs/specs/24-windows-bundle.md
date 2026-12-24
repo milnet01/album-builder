@@ -367,8 +367,11 @@ version, the bundle folder, the checkout and the output folder.
   `packaging/windows/install-kind.txt`, which reads `installer`. That file beside
   `AlbumBuilder.exe` is what Spec 28 §4.2 reads to call the copy `WINDOWS`; the
   zip carries none. A Start menu entry; a desktop shortcut only when ticked.
-- **Upgrades.** Installing over a copy first deletes `{app}\_internal`, the
-  bundle's libraries, so files an older version shipped do not linger.
+- **Upgrades.** Installing over a copy first renames `{app}\_internal`, the
+  bundle's libraries, to `_internal.old` and copies the program to
+  `AlbumBuilder.exe.old`, so files an older version shipped do not linger. Both
+  are deleted once the new version is in place, and put back if the install
+  fails (INV-24-16). If they cannot be set aside, the libraries are deleted.
 - **Uninstall** removes what it installed, plus `{app}\_internal` and
   `{app}\fontconfig-cache`. Settings (`%LOCALAPPDATA%\album-builder`, Spec 22) and
   albums live outside the install folder and stay.
@@ -537,6 +540,15 @@ version, the bundle folder and the checkout, and with `-arch x64` and
   beside the first), the marker is left out or reads `installer` (the copy tries
   to run the setup `.exe`), the output name drifts from Spec 28's, or uninstall
   deletes `%LOCALAPPDATA%\album-builder`.
+- **INV-24-16** - An update that fails part-way leaves the old version whole, and
+  the next install recovers from one that was cut off. *Test:* TC-24-05
+  `::test_the_old_version_is_set_aside_not_deleted` reads the script. The proof is
+  by hand on Windows: install a stand-in bundle, put a folder where
+  `install-kind.txt` goes, and install a second version over it. Setup exits 5
+  and the first version's program and libraries are all there (done 2026-12-24
+  with Inno Setup 7.1.1; the script before this change left no `_internal`).
+  *Breaks when:* `[InstallDelete]` removes `_internal` itself, or the old copy
+  goes before `ssPostInstall`.
 
 ## 6. Failure modes
 
@@ -599,7 +611,8 @@ Unit-testable in `tests/` (run in the normal suite, no Windows build needed):
   `packaging/windows/album-builder.iss`, `install-kind.txt`, `build-windows.ps1`,
   `windows.yml` and `release-sign.yml`: per-user install, fixed `AppId`, output
   name, marker, quiet-update switches, the Inno pin, and both workflows naming
-  the installer. Locks INV-24-12, INV-24-13 and INV-24-10's Inno half.
+  the installer. Locks INV-24-12, INV-24-13, INV-24-10's Inno half and the
+  script half of INV-24-16.
 - **TC-24-06** (`tests/test_app.py::test_resolve_project_root_installed_windows_copy_uses_music`) -
   with `install_kind()` returning `WINDOWS` or `WINDOWS_MSI`,
   `_resolve_project_root` gives `Music/Album Builder`; with `NONE`, the working
@@ -725,6 +738,7 @@ plus one report approved, so the PDF engine runs from `%ProgramFiles%`.
 | INV-24-13 | Partial: `test_TC_24_05_installer.py::test_quiet_update_mode_matches_the_updater` checks both sides name the same switches; only Spec 28 INV-8's manual recipe runs a real update |
 | INV-24-14 | `tests/test_app.py::test_resolve_project_root_installed_windows_copy_uses_music` (TC-24-06) |
 | INV-24-15 | `tests/packaging/test_TC_24_07_msi.py` (TC-24-07) + `windows.yml`'s MSI smoke-test (CI-only) |
+| INV-24-16 | Partial: `test_TC_24_05_installer.py::test_the_old_version_is_set_aside_not_deleted` reads the script; the real run is by hand on Windows |
 
 The bolded `nothing` rows are the honest error budget (§0 of the format
 standard): release-plumbing invariants with no per-run automated catcher, the
