@@ -74,6 +74,8 @@ See [`CHANGELOG.md`](CHANGELOG.md) for what changed in each release.
 - **Shows lyrics in time with the song.** Lyrics files (`.lrc`) scroll
   along as the song plays. The app can also line up plain lyrics with
   the song automatically; that part is an optional extra (see below).
+  To set or fix the timing by hand, click *Edit timing* and press Space as
+  each line starts (not released yet).
 - **Fits into your desktop.** Play, pause and skip from your desktop's
   media controls, your keyboard's media keys, the lock screen or the
   system tray icon.
@@ -148,7 +150,8 @@ To choose your own folders, put their paths in
 
 Album Builder never renames, moves or changes your music files. The
 one thing it adds beside them is a lyrics file (`.lrc`) when it lines
-up lyrics for a song.
+up lyrics for a song or you time them by hand. The first time you edit
+a lyrics file, it keeps a copy of the old one, ending in `.lrc.bak`.
 
 ## Download for Linux (AppImage) - nothing to install
 

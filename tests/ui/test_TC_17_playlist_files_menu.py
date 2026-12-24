@@ -143,8 +143,14 @@ def test_a_song_path_that_loops_is_left_out(main_window, dialogs, tmp_path, monk
     # Spec: TC-17-36. Python 3.11 and 3.12 raise RuntimeError for a symlink loop.
     from album_builder.domain.library import Library
 
-    def loop(_self, _path):
-        raise RuntimeError("Symlink loop")
+    real_find = Library.find
+
+    # Only this path loops: a window left from an earlier test may refresh
+    # its own library meanwhile, and that must not trip over the patch.
+    def loop(self, path):
+        if "loop" in path.parts:
+            raise RuntimeError("Symlink loop")
+        return real_find(self, path)
 
     (tmp_path / "a.m3u").write_text("/loop/a.mp3\n", encoding="utf-8")
     dialogs.chosen = str(tmp_path / "a.m3u")

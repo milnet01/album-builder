@@ -44,7 +44,7 @@ Source lives in `src/album_builder/`.
   persistence and services never import ui.
 - **ui** may import services, domain, `i18n`, `version` and `glyphs`. It reaches
   persistence only from `ui/main_window.py`, for settings, app state and
-  reading a lyrics file.
+  reading or saving a lyrics file.
 - **shell** may import any part. No other part imports `app.py`.
 - **Signals flow up; writes flow down.** Services tell the ui what changed
   through Qt signals; the ui asks services to act and never writes a file

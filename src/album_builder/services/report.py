@@ -19,7 +19,8 @@ import base64
 import io
 import logging
 import os
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -81,6 +82,21 @@ def _truncate_lyrics(lyrics: str | None) -> tuple[str, bool]:
     return truncated + "\n(... truncated)", True
 
 
+@contextmanager
+def whole_pictures_only() -> Iterator[None]:
+    """Make Pillow refuse a cut-off picture. Importing WeasyPrint turns that
+    off for the whole app, so the first PDF would change what counts as a
+    readable cover. The switch is global: use on the UI thread only."""
+    from PIL import ImageFile
+
+    before = ImageFile.LOAD_TRUNCATED_IMAGES
+    ImageFile.LOAD_TRUNCATED_IMAGES = False
+    try:
+        yield
+    finally:
+        ImageFile.LOAD_TRUNCATED_IMAGES = before
+
+
 def _normalise_cover(image_bytes: bytes | None) -> bytes | None:
     """Pillow-resize the cover when needed (Spec 09 §Errors + TC-09-08).
 
@@ -105,17 +121,16 @@ def _normalise_cover(image_bytes: bytes | None) -> bytes | None:
         return None
     needs_resize = len(image_bytes) > COVER_FILESIZE_THRESHOLD_BYTES
     try:
-        with Image.open(io.BytesIO(image_bytes)) as im:
+        with whole_pictures_only(), Image.open(io.BytesIO(image_bytes)) as im:
             w, h = im.size
             if w > COVER_DIM_MAX or h > COVER_DIM_MAX:
                 needs_resize = True
             if not needs_resize:
                 # Verify decode succeeds (catches truncated JPEG / wrong magic
                 # bytes that Image.open accepts lazily) before returning raw.
-                im.verify()
+                im.load()  # verify() does not notice a cut-off JPEG
                 return image_bytes
-            # Resize path: decode afresh from the bytes (verify() above is
-            # only reached on the no-resize path, and leaves `im` unusable).
+            # Resize path: decode afresh from the bytes so `im` is left alone.
             with Image.open(io.BytesIO(image_bytes)) as im2:
                 im2 = im2.convert("RGB")
                 im2.thumbnail((COVER_DIM_MAX, COVER_DIM_MAX))

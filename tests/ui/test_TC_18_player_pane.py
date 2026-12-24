@@ -324,12 +324,12 @@ def test_align_now_from_either_panel_starts_a_job(main_window, monkeypatch) -> N
     main = main_window
     monkeypatch.setattr(mw, "whisperx_models_cached", lambda *_: True)
     track = next(iter(main._library_watcher.library().tracks))
-    main._state.last_played_track_path = track.path
+    main._sync_lyrics_for_track(track, may_align=False)
     calls: list = []
     monkeypatch.setattr(main._alignment, "start_alignment", lambda t: calls.append(t))
     for panel in main._lyrics_panels:
         panel.align_now_requested.emit()
-    # Either panel's button starts a job on the loaded track (not the sender).
+    # Either panel's button starts a job on the song shown, which is the same on both.
     assert calls == [track, track]
 
 
@@ -337,7 +337,7 @@ def test_align_now_from_either_panel_starts_a_job(main_window, monkeypatch) -> N
 def test_alignment_updates_fan_to_both_panels(main_window) -> None:
     main = main_window
     track = next(iter(main._library_watcher.library().tracks))
-    main._state.last_played_track_path = track.path
+    main._sync_lyrics_for_track(track, may_align=False)
     main._alignment.progress.emit(track.path, 33)
     for panel in main._lyrics_panels:
         assert "33%" in panel.status_label.text()

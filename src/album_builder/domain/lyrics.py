@@ -44,6 +44,15 @@ class Lyrics:
             object.__setattr__(self, "lines", tuple(self.lines))
 
 
+def kept_headers(text: str) -> list[str]:
+    """The tag headers (`[ti:..]`, `[by:..]`) of LRC `text`, to write back when
+    its times are edited. `[offset:..]` is left out: this app ignores it, so
+    times edited here are already the real ones and another player must not
+    shift them again."""
+    headers = (raw.strip() for raw in text.splitlines())
+    return [h for h in headers if _TAG_HEADER.match(h) and not h.startswith("[offset:")]
+
+
 def _stamp_to_seconds(match: re.Match[str]) -> float:
     minutes = int(match.group(1))
     seconds = int(match.group(2))

@@ -12,8 +12,14 @@ import logging
 import os
 from pathlib import Path
 
-from album_builder.domain.lyrics import LRCParseError, Lyrics, format_lrc, parse_lrc
-from album_builder.persistence.atomic_io import atomic_write_text
+from album_builder.domain.lyrics import (
+    LRCParseError,
+    Lyrics,
+    format_lrc,
+    kept_headers,
+    parse_lrc,
+)
+from album_builder.persistence.atomic_io import atomic_write_bytes, atomic_write_text
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +60,9 @@ def read_lrc(audio_path: Path) -> Lyrics | None:
         logger.warning("LRC unreadable at %s: %s", lrc, exc)
         return None
     try:
-        text = data.decode("utf-8")
+        # utf-8-sig: a byte-order mark, which some Windows editors add, would
+        # make the first line look malformed and drop it.
+        text = data.decode("utf-8-sig")
         # parse_lrc binds track_path so downstream consumers (LyricsTracker,
         # panel) can identify which audio this Lyrics is for (L1-H1).
         return parse_lrc(text, track_path=audio_path)
@@ -78,3 +86,25 @@ def write_lrc(audio_path: Path, lyrics: Lyrics) -> None:
     lrc = lrc_path_for(audio_path)
     text = format_lrc(lyrics)
     atomic_write_text(lrc, text)
+
+
+def write_edited_lrc(audio_path: Path, lyrics: Lyrics) -> None:
+    """Write lyrics whose times were edited by hand (Spec 07 TC-07-22).
+
+    The file being replaced may be the user's own work, so its tag headers
+    are kept, and it is copied to `<stem>.lrc.bak` first unless a backup is
+    already there: the oldest version is the one that cannot be made again.
+    """
+    lrc = lrc_path_for(audio_path)
+    headers: list[str] = []
+    try:
+        old = lrc.read_bytes()
+    except FileNotFoundError:
+        old = None
+    if old is not None:
+        bak = lrc.with_suffix(".lrc.bak")
+        if not bak.exists():
+            atomic_write_bytes(bak, old)
+        headers = kept_headers(old.decode("utf-8-sig", errors="replace"))
+    head = "\n".join(headers) + "\n\n" if headers else ""
+    atomic_write_text(lrc, head + format_lrc(lyrics))

@@ -1,6 +1,6 @@
 # 07 — Lyrics Alignment & Display
 
-**Status:** Implemented (Phase 3B + v0.6.1 cache-path amendment + 2026-11-05 word-matching and queue amendment, MUSI-0404) · **Last updated:** 2026-11-05 · **Depends on:** 00, 01, 06, 10, 11
+**Status:** Implemented (Phase 3B + v0.6.1 cache-path amendment + 2026-11-05 word-matching and queue amendment, MUSI-0404 + 2026-12-24 timing editor, MUSI-0417) · **Last updated:** 2026-12-24 · **Depends on:** 00, 01, 06, 10, 11
 
 ## Purpose
 
@@ -23,6 +23,15 @@ Show synchronized scrolling lyrics in the now-playing pane. The line being sung 
   - `LRC: not yet aligned` — track has lyrics text but no LRC; clicking "Align now" enqueues alignment
   - `LRC: no lyrics text` — the file has no `lyrics-eng` ID3 tag; the user must add one in their tagging tool of choice (Album Builder is read-only on source audio per Spec 00 non-goals — this spec does **not** read `.txt` sidecars in v1; that was an earlier draft idea, withdrawn)
   - `LRC: alignment failed` — show fallback (unsynced lyrics text) and an error message
+
+### Timing editor (Edit timing)
+
+- An "Edit timing" button sits beside the status when it is `ready`, `not yet aligned` or `alignment failed`. It needs no WhisperX.
+- It opens a window with one row per lyric line and its time. It starts from the song's `.lrc`, an out-of-date one included, else from the plain lyrics with no line timed.
+- **Space** starts the song. While the song plays, Space gives the selected line the current moment and selects the next line. Holding Space down counts once.
+- Other controls: play or pause, back 5 s, play from the selected line, undo, and move all lines 0.1 s or 0.5 s earlier or later.
+- The window plays the song through a player of its own. The main player pauses when it opens, and carries on afterwards if it was playing. Only one of the two plays at a time: starting either pauses the other.
+- Save writes the `.lrc`, cancels an alignment of that song, and both lyrics panels show the new times at once. Closing with unsaved changes asks first.
 
 ### Alignment job (background)
 
@@ -100,7 +109,7 @@ A line none of whose words were heard sits evenly between its timed neighbours. 
 
 Library: **WhisperX** is the sole alignment backend in v1 — it bundles the forced-alignment phase. Earlier drafts proposed `whisper-timestamped` as a fallback if WhisperX install issues blocked the install; the v0.4.0 implementation shipped WhisperX-only, surfacing an install hint on `ImportError`. The fallback is deferred to roadmap if it becomes necessary.
 
-Sung-vocal accuracy expectation: ~80–90% of lines aligned within ±0.5 s on first pass for clear vocals. Manual LRC tweaks are the escape hatch.
+Sung-vocal accuracy expectation: ~80–90% of lines aligned within ±0.5 s on first pass for clear vocals. The timing editor is the escape hatch.
 
 ## Persistence
 
@@ -124,6 +133,7 @@ Sung-vocal accuracy expectation: ~80–90% of lines aligned within ±0.5 s on fi
 | Whisper model download fails (after retry) | One automatic retry with backoff; on second failure, show error with a "Retry" button. Album Builder is otherwise fully functional. |
 | Existing `.lrc` is malformed | Treat as `not yet aligned`; offer to regenerate. Keep the malformed one as `<stem>.lrc.bak`, moved in one atomic rename (`os.replace`). |
 | Audio file shorter than expected by lyrics text | Whisper returns whatever it can; trailing lines may have no good timestamp. Mark them at the latest heard end time. |
+| Edited times cannot be saved (read-only drive) | The editor shows the reason and stays open with the times in it. |
 | Audio shorter than ~2 s | Reject alignment; not enough signal. Show "audio too short to align." |
 | Two tracks playing — stale subscriptions | The tracker is rewired on every track change in `player.set_source()`. |
 
@@ -159,6 +169,10 @@ Each clause is a testable assertion. Tests must reference its TC ID via a `# Spe
 | TC-07-18 | `tests/domain/test_TC_07_18_lyric_timing.py` + `tests/services/test_alignment_worker.py::test_worker_times_lines_from_heard_words` |
 | TC-07-19 | `tests/domain/test_TC_07_18_lyric_timing.py::test_nothing_heard_raises` + `tests/services/test_alignment_worker.py::test_worker_fails_when_nothing_heard` + `::test_worker_frees_models_after_use` |
 | TC-07-20 | `tests/services/test_alignment_service.py::test_second_alignment_waits_for_the_first` + `::test_cancel_waiting_alignment_drops_it` + `tests/ui/test_main_window.py::test_main_window_shows_waiting_for_a_queued_song` |
+| TC-07-21 | `tests/domain/test_TC_07_21_lyric_draft.py` |
+| TC-07-22 | `tests/persistence/test_TC_07_22_write_edited_lrc.py` |
+| TC-07-23 | `tests/ui/test_TC_07_23_lyric_timing_dialog.py` |
+| TC-07-24 | `tests/ui/test_TC_07_23_lyric_timing_dialog.py::test_the_buttons_act_on_the_song_shown` + `::test_alignment_news_for_the_loaded_song_leaves_the_shown_one_alone` |
 
 - **TC-07-01** — `parse_lrc(text)` returns `Lyrics` with line times in seconds and section markers flagged correctly.
 - **TC-07-02** — `format_lrc(Lyrics)` round-trips to **semantically equivalent** text on a fixture LRC: re-parsing the formatter output reproduces the original `Lyrics.lines` (same `time_seconds` to centisecond precision, same `text`, same `is_section_marker`). Byte-identical equality is intentionally not contracted because the in-memory `Lyrics` does not retain headers (`[ti:..]`/`[ar:..]`/`[al:..]`/`[length:..]`), line-ending style, multi-stamp grouping, or comment lines from the input — those are surface metadata, not part of the playable contract. Headers, when desired, are passed explicitly to `format_lrc(...)` by the caller. *(Indie-review L1-H3 amendment, 2026-04-30.)*
@@ -183,13 +197,16 @@ Each clause is a testable assertion. Tests must reference its TC ID via a `# Spe
 - **TC-07-18** — Each lyric line is timed by matching its words to the words WhisperX heard, not by its position among transcript segments. Case and punctuation are ignored. An unheard line sits evenly between its timed neighbours; trailing unheard lines take the latest heard end time; times never decrease.
 - **TC-07-19** — A transcript with no words fails the alignment: `failed` is emitted, no `.lrc` is written, and nothing reports `ready` with every line at 0:00. Both models are freed when the song ends, success or not.
 - **TC-07-20** — One alignment runs at a time. A request made while one runs waits in arrival order, with status `waiting...`. Asking again for a waiting or running song does nothing. Cancelling a waiting song removes it from the queue. The next song starts when the running worker's thread ends. Switching to a song that is waiting shows `waiting...`.
+- **TC-07-21** — Editing times never changes the lines or their order. Timing a line moves an earlier line that was timed later, or a later line that was timed earlier, to the same moment. Moving all lines before the start and back restores every time. Undo takes back one step at a time. A line left untimed is placed as TC-07-18 places an unheard line, with the song's end as the end time.
+- **TC-07-22** — Saving edited times keeps the `.lrc`'s tag headers except `[offset:..]`, which the app does not apply. The file being replaced is first copied to `<stem>.lrc.bak`, unless that exists.
+- **TC-07-23** — The timing editor behaves as § Timing editor says: which statuses show the button, what Space does even with a button focused, a failed save, the question on closing, the separate player, and both panels showing the saved times.
+- **TC-07-24** — The buttons on a lyrics panel, and alignment news, go by the song that panel shows. After a library row is clicked that is the clicked song, not the loaded one.
 
 (Slow-integration "real alignment" tests stay opt-in / `@pytest.mark.slow` — they're not part of the default test contract.)
 
 ## Out of scope (v1)
 
 - Word-level highlighting (we ship with line-level only; word-level data exists in WhisperX output but rendering it in PyQt at 60 fps is its own engineering effort).
-- "Tap-along" manual LRC authoring tool (roadmap, useful when ML alignment is too off).
-- Editing LRC inside the app. (Workaround: open the `.lrc` in any text editor; it's plain text and the app re-reads on file change via the watcher.)
+- Editing the lyric words inside the app. The `.lrc` is plain text, so any text editor can change them.
 - Translating lyrics, multi-language tracks.
 - Vocal isolation before alignment (could improve accuracy on heavy mixes — defer).

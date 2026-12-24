@@ -597,15 +597,17 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.
 
-- 📋 [MUSI-0415] **Release check before approval: cover size, audio format, missing lyrics, loudness.**
+- ✅ [MUSI-0415] **Release check before approval: cover size, audio format, missing lyrics, loudness.**
   Bandcamp wants art "at least 1400x1400px" and lossless 16-bit 44.1 kHz
   audio; DistroKid square art (not verified, page 403). Warnings, never
   blocks. Pairs with the loudness report.
+  Resolved (2026-12-24): notes in the approve dialog on cover, audio
+  format and lyrics (Spec 09 TC-09-34). Loudness is left to MUSI-0414.
   **Layman:** Before you approve an album, the app warns about anything a shop like Bandcamp would refuse.
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.
 
-- 📋 [MUSI-0416] **CD and vinyl length limits, with vinyl sides.**
+- ✅ [MUSI-0416] **CD and vinyl length limits, with vinyl sides.**
   HOFA CD-Burn & DDP: "The predefined maximum length of the vinyl
   record is checked automatically." The target counter already counts
   songs; this adds time. Sides show in the report.
@@ -615,16 +617,18 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   need something new saved in the album file.
   Decided 2026-12-24 (user): no choosing of sides, and no sides in the
   report. The suggested split is enough.
+  Resolved (2026-12-24): merged to main for the release after 1.4.0.
   **Layman:** Warns when the album is too long for a CD, or a vinyl side is too long, and lets you split songs into side A and side B.
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.
 
-- 📋 [MUSI-0417] **Lyric timing editor: tap to time a line, shift all lines.**
+- ✅ [MUSI-0417] **Lyric timing editor: tap to time a line, shift all lines.**
   LRC editors (subtitletools.com): "set timestamp of current line",
   "Shift timing of every lyric". Writes the .lrc through lrc_io.
   2026-12-24: built on branch lyric-timing-editor (Spec 07 TC-07-21 to
   TC-07-24). It merges to main after 1.4.0 is decided, or sooner if the
   user wants it in 1.4.0.
+  Resolved (2026-12-24): merged to main for the release after 1.4.0.
   **Layman:** Fix the automatic lyric timing by hand: tap a key as each line starts, or move every line earlier or later at once.
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.

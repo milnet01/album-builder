@@ -421,7 +421,7 @@ def qt_stylesheet(p: Palette) -> str:
     QListWidget#LyricsList::item {{
         padding: 2px 8px;
     }}
-    QPushButton#LyricsAlignNow {{
+    QPushButton#LyricsAlignNow, QPushButton#LyricsEditTiming {{
         background-color: {p.bg_elevated};
         border: 1px solid {p.border_strong};
         border-radius: 4px;
@@ -429,8 +429,15 @@ def qt_stylesheet(p: Palette) -> str:
         color: {p.text_primary};
         font-size: 9pt;
     }}
-    QPushButton#LyricsAlignNow:hover {{
+    QPushButton#LyricsAlignNow:hover, QPushButton#LyricsEditTiming:hover {{
         border-color: {p.accent_primary_1};
+    }}
+    /* Spec 07 TC-07-23 - read at a glance while the song plays. */
+    QTreeWidget#LyricTimingLines {{
+        font-size: 13pt;
+    }}
+    QTreeWidget#LyricTimingLines::item {{
+        padding: 4px 2px;
     }}
     /* Spec 15 §Player tab - the Up Next list. Selected row reuses the
        accent fill as the now-playing highlight. */

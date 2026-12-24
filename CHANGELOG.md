@@ -8,6 +8,28 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
 
 ## [Unreleased]
 
+### Added
+
+- **Time the lyrics yourself.** (MUSI-0417)
+  Click Edit timing under the lyrics, then press Space as each line
+  starts. You can also move every line earlier or later at once, and undo
+  a mistake. The first time you save, the old lyrics file is kept as a copy.
+
+- **See how long your album is, and whether it fits a CD or a record.** (MUSI-0416)
+  The total time shows under the album order. Click it to check it against
+  a CD, and to see the most even way to split it over two sides of a
+  vinyl record.
+
+- **Before you approve an album, see what a music shop would ask you to improve.** (MUSI-0415)
+  The approval window points out a cover that is missing, too small or not
+  square, songs below CD quality, and songs with no lyrics. These are only
+  advice and never stop you approving.
+
+### Fixed
+
+- **A damaged cover picture is no longer printed half finished in an album report.**
+  The report now passes over a cover file that is cut off.
+
 ## [1.4.0] - 2026-12-24
 
 **Theme:** Take your albums and playlists anywhere, and safer reports

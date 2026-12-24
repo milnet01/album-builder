@@ -42,11 +42,13 @@ from PyQt6.QtWidgets import (
 from album_builder import i18n
 from album_builder.domain.album import AlbumStatus
 from album_builder.domain.library import SUPPORTED_EXTENSIONS, Library
+from album_builder.domain.lyric_draft import TimingDraft
+from album_builder.domain.lyrics import Lyrics
 from album_builder.domain.play_queue import QueueSnapshot
 from album_builder.domain.smart_playlist import SmartPlaylist
 from album_builder.domain.track import Track
 from album_builder.i18n import tr
-from album_builder.persistence.lrc_io import read_lrc
+from album_builder.persistence.lrc_io import read_lrc, write_edited_lrc
 from album_builder.persistence.settings import (
     AudioSettings,
     ReplayGainSettings,
@@ -85,6 +87,7 @@ from album_builder.services.playlist_files import (
     write_playlist_file,
 )
 from album_builder.services.playlist_store import PlaylistStore
+from album_builder.services.release_check import release_notes
 from album_builder.services.replaygain import ReplayGainService
 from album_builder.services.report import list_warnings, report_paths_for
 from album_builder.services.smart_playlist_store import SmartPlaylistStore
@@ -94,6 +97,7 @@ from album_builder.services.window_placement import Placement, placement_for
 from album_builder.ui.album_order_pane import AlbumOrderPane
 from album_builder.ui.duplicates_dialog import DuplicatesDialog
 from album_builder.ui.library_pane import LibraryPane
+from album_builder.ui.lyric_timing_dialog import LyricTimingDialog
 from album_builder.ui.mini_player import SWAP_SHORTCUT, MiniPlayer
 from album_builder.ui.now_playing_pane import NowPlayingPane
 from album_builder.ui.player_pane import PlayerPane
@@ -481,6 +485,7 @@ class MainWindow(QMainWindow):
         self.queue_pane.row_activated.connect(self._controller.jump_to_position)
         for pane in self._library_panes:
             library_watcher.tracks_changed.connect(pane.set_library)
+        library_watcher.tracks_changed.connect(self.album_order_pane.set_library)
         # TC-01-10: an unreadable song stops a rescan; say so, naming it.
         library_watcher.scan_failed.connect(self._on_library_scan_failed)
         if library_watcher.last_error:
@@ -526,11 +531,14 @@ class MainWindow(QMainWindow):
         for _panel in self._lyrics_panels:
             self._tracker.current_line_changed.connect(_panel.set_current_line)
             _panel.align_now_requested.connect(self._on_align_now_clicked)
+            _panel.edit_timing_requested.connect(self._on_edit_timing_clicked)
         # Spec 06 TC-06-19: per-row PLAY/PAUSE glyph mirrors player state.
         # The two panes are agnostic of the Player; main_window pushes the
         # (active-path, playing) tuple on every state_changed.
         self._player.state_changed.connect(self._on_player_state_changed_for_rows)
         self._previewing = False  # the cards show a clicked row, not the loaded song
+        # The song whose lyrics the panels show; a clicked row counts.
+        self._lyrics_path: Path | None = None
         self._player.state_changed.connect(self._show_playing_track)
         self.splitter.splitterMoved.connect(lambda *_: self._state_save_timer.start())
 
@@ -841,6 +849,11 @@ class MainWindow(QMainWindow):
         )
         if warn_text:
             body += "\n\n" + tr("Warnings:\n{warnings}", warnings=warn_text)
+        notes = release_notes(album, self._library_watcher.library())
+        if notes:
+            body += "\n\n" + tr(
+                "Only if you plan to sell this album:\n{notes}",
+                notes="\n".join(f"  - {n}" for n in notes))
         # Custom dialog: Spec 09 §The approve flow step 3 mandates literal
         # button labels ("Approve and generate report" / "Cancel") with
         # default-Cancel for destructive UI. Qt's `question()` shorthand
@@ -1733,6 +1746,7 @@ class MainWindow(QMainWindow):
             # separate _set_lyrics_all(None) is needed; clear the tracker too.
             self._set_track_all(None)
             self._tracker.set_lyrics(None)
+            self._lyrics_path = None
         else:
             self._set_track_all(track)
             self._sync_lyrics_for_track(track)
@@ -1849,6 +1863,7 @@ class MainWindow(QMainWindow):
         # Spec 18: only the panel writes fan out to both surfaces' lyrics
         # panels; every other line (tracker reset, read_lrc, parse-fail
         # fallthrough, auto-align gate) is unchanged.
+        self._lyrics_path = track.path
         self._tracker.set_lyrics(None)
         self._set_lyrics_all(None)
         status = compute_status(track)
@@ -1873,18 +1888,15 @@ class MainWindow(QMainWindow):
             # we surface that here. Calling unconditionally is deliberate.
             self._alignment.auto_align_on_play(track)
 
-    def _current_track(self) -> Track | None:
-        path = self._state.last_played_track_path
-        if path is None:
-            return None
-        return next(
-            (t for t in self._library_watcher.library().tracks if t.path == path),
-            None,
-        )
+    def _lyrics_track(self) -> Track | None:
+        """The song the lyrics panels show, which the buttons on them act on.
+        Not always the loaded one: a clicked row shows its own lyrics."""
+        path = self._lyrics_path
+        return None if path is None else self._library_watcher.library().find(path)
 
     def _on_align_now_clicked(self) -> None:
         """User clicked "Align now" on the lyrics panel."""
-        track = self._current_track()
+        track = self._lyrics_track()
         if track is None:
             self._toast.show_message(tr("No track loaded"))
             return
@@ -1897,6 +1909,53 @@ class MainWindow(QMainWindow):
             if not self._confirm_alignment_download():
                 return
         self._alignment.start_alignment(track)
+
+    def _on_edit_timing_clicked(self) -> None:
+        """Spec 07 TC-07-23: time the current song's lyrics by hand."""
+        track = self._lyrics_track()
+        if track is None:
+            self._toast.show_message(tr("No track loaded"))
+            return
+        # An out-of-date .lrc still holds the user's times: start from it.
+        lyrics = read_lrc(track.path)
+        draft = (TimingDraft.from_lyrics(lyrics) if lyrics is not None
+                 else TimingDraft.from_text(track.lyrics_text or ""))
+        if not draft.lines:
+            self._sync_lyrics_for_track(track, may_align=False)
+            return
+
+        def save(timed: Lyrics) -> None:
+            # A media key can load the song again meanwhile, and that may
+            # start aligning it; its result must not replace these times.
+            self._alignment.cancel(track.path)
+            write_edited_lrc(track.path, timed)
+
+        was_playing = self._player.state() == PlayerState.PLAYING
+        self._player.pause()
+        player = Player(self)
+        player.set_volume(self._player.volume())
+        player.set_muted(self._player.muted())
+        player.set_source(track.path)
+        dialog = LyricTimingDialog(
+            track.title, draft, player,
+            save=save,
+            duration=track.duration_seconds, parent=self,
+        )
+        # Only one of the two plays at a time, whichever was started last.
+        self._player.state_changed.connect(dialog.on_other_player_state)
+        player.state_changed.connect(
+            lambda state: state == PlayerState.PLAYING and self._player.pause())
+        saved = dialog.exec() == QDialog.DialogCode.Accepted
+        player.set_source(None)
+        dialog.deleteLater()
+        player.deleteLater()
+        if self._shut_down:
+            return  # quit from the tray while the window was open
+        shown = self._lyrics_track()
+        if saved and shown is not None and shown.path == track.path:
+            self._sync_lyrics_for_track(shown, may_align=False)
+        if was_playing:
+            self._player.play()
 
     def _confirm_alignment_download(self) -> bool:
         button = QMessageBox.question(
@@ -1912,23 +1971,20 @@ class MainWindow(QMainWindow):
         return button == QMessageBox.StandardButton.Yes
 
     def _on_alignment_status(self, path: Path, status: AlignmentStatus) -> None:
-        # Only mirror the state to the panel when the change is for the
-        # currently-loaded track — a stale worker emit on a no-longer-
-        # active track shouldn't redraw the visible pill.
-        active = self._state.last_played_track_path
-        if active is None or path != active:
+        # Only mirror the state to the panel when the change is for the song
+        # it shows — a worker emit for another song shouldn't redraw the
+        # visible pill.
+        if path != self._lyrics_path:
             return
         self._set_lyrics_status_all(status)
 
     def _on_alignment_progress(self, path: Path, percent: int) -> None:
-        active = self._state.last_played_track_path
-        if active is None or path != active:
+        if path != self._lyrics_path:
             return
         self._set_lyrics_status_all(AlignmentStatus.ALIGNING, percent=percent)
 
     def _on_lyrics_ready(self, path: Path, lyrics) -> None:
-        active = self._state.last_played_track_path
-        if active is None or path != active:
+        if path != self._lyrics_path:
             return
         self._set_lyrics_all(lyrics)
         self._tracker.set_lyrics(lyrics)
