@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
 
 from PyQt6.QtCore import QPoint, QSize, Qt, pyqtProperty, pyqtSignal
@@ -28,6 +29,7 @@ from album_builder.domain.length_check import (
     VINYL_SIDE_LIMIT,
     vinyl_split,
 )
+from album_builder.domain.library import Library
 from album_builder.domain.track import Track
 from album_builder.i18n import tr
 from album_builder.ui.library_pane import _format_duration
@@ -45,20 +47,31 @@ def _row_text(index: int, title: str, *, approved: bool) -> str:
     return f"{index}. {Glyphs.DRAG_HANDLE} {title}"
 
 
-def length_report(lengths: list[float]) -> str:
-    """Whether songs of these lengths, in order, fit a CD and a vinyl record.
-    A length of 0 is a song whose length is not known."""
+def _total_text(lengths: list[int]) -> str:
+    shown = _format_duration(sum(lengths))
+    if 0 in lengths:
+        return tr("Total length: more than {length}", length=shown)
+    return tr("Total length: {length}", length=shown)
+
+
+def length_report(lengths: list[int]) -> str:
+    """Whether songs of these lengths (whole seconds), in order, fit a CD and
+    a vinyl record. A length of 0 is a song whose length is not known."""
     total = sum(lengths)
-    parts = [tr("Total length: {length}", length=_format_duration(total))]
-    unknown = sum(1 for length in lengths if length <= 0)
+    unknown = lengths.count(0)
+    parts = [_total_text(lengths)]
     if unknown:
         parts.append(tr(
             "Songs whose length is not known: {count}. The real total is longer.",
             count=unknown))
+        if total <= CD_LIMIT:
+            return "\n\n".join(parts)  # what is known cannot say that it fits
     if total > CD_LIMIT:
         parts.append(tr(
             "CD: too long by {over}. A CD holds {limit}.",
             over=_format_duration(total - CD_LIMIT), limit=_format_duration(CD_LIMIT)))
+        if unknown:
+            return "\n\n".join(parts)
     elif total > CD_ADVISED:
         parts.append(tr(
             "CD: only just fits. CD makers advise {limit} at most.",
@@ -308,7 +321,7 @@ class AlbumOrderPane(QFrame):
         layout.addWidget(self.list)
 
         # Spec 05 TC-05-17: the total, and on a click whether it fits.
-        self._lengths: dict[Path, float] = {}
+        self._lengths: dict[Path, int] = {}
         self.length_button = QPushButton()
         self.length_button.setToolTip(tr("Check whether the album fits a CD or a vinyl record"))
         self.length_button.clicked.connect(self._show_length_report)
@@ -365,21 +378,29 @@ class AlbumOrderPane(QFrame):
                 item.setSizeHint(QSize(0, row_widget.sizeHint().height() + 4))
                 self.list.setItemWidget(item, row_widget)
         self.list.blockSignals(False)
-        self._lengths = {t.path: t.duration_seconds for t in tracks}
+        self._set_lengths(tracks)
+
+    def set_library(self, library: Library) -> None:
+        """A rescan can change a song's length or drop the song."""
+        self._set_lengths(library.tracks)
+
+    def _set_lengths(self, tracks: Iterable[Track]) -> None:
+        """Whole seconds per song, as the album report counts them, so the
+        two agree and the parts add up."""
+        self._lengths = {t.path: round(t.duration_seconds) for t in tracks}
         self._refresh_length()
 
-    def _ordered_lengths(self) -> list[float]:
+    def _ordered_lengths(self) -> list[int]:
         if self._album is None:
             return []
-        return [self._lengths.get(p, 0.0) for p in self._album.track_paths]
+        return [self._lengths.get(p, 0) for p in self._album.track_paths]
 
     def _refresh_length(self) -> None:
         lengths = self._ordered_lengths()
         total = sum(lengths)
-        shown = _format_duration(total)
         self.length_button.setText(
-            tr("Total length: {length} - too long for a CD", length=shown)
-            if total > CD_LIMIT else tr("Total length: {length}", length=shown))
+            tr("Total length: {length} - too long for a CD", length=_format_duration(total))
+            if total > CD_LIMIT else _total_text(lengths))
         self.length_button.setVisible(bool(lengths))
 
     def _show_length_report(self) -> None:

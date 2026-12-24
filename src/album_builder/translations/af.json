@@ -366,6 +366,7 @@
  "Close without saving the new times?": "Maak toe sonder om die nuwe tye te stoor?",
  "Undo": "Ontdoen",
  "Total length: {length}": "Totale lengte: {length}",
+ "Total length: more than {length}": "Totale lengte: meer as {length}",
  "Total length: {length} - too long for a CD": "Totale lengte: {length} - te lank vir 'n CD",
  "Songs whose length is not known: {count}. The real total is longer.": "Liedjies waarvan die lengte onbekend is: {count}. Die regte totaal is langer.",
  "CD: too long by {over}. A CD holds {limit}.": "CD: {over} te lank. 'n CD hou {limit}.",

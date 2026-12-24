@@ -114,7 +114,7 @@ in `tests/`, so they are unverified by the suite whatever it reports.
 - **TC-05-16** — Each album-order row's text is painted once, by its row widget.
   The item keeps its full text for screen readers and tests, but the list's
   delegate paints no text under the widget (MUSI-0365).
-- **TC-05-17** — The length button shows the total, follows every change to the order, and hides for an album with no songs. The limits are 79:57 for a CD (with a caution above 78:00) and 22:00 for a record side; an album exactly at a limit fits. The split makes the longer side as short as the order allows. Songs of unknown length are counted and named as such. Tests: `tests/domain/test_TC_05_17_length_check.py` and `tests/ui/test_TC_05_17_album_length.py`.
+- **TC-05-17** — The length button shows the total, follows every change to the order, and hides for an album with no songs. The limits are 79:57 for a CD (with a caution above 78:00) and 22:00 for a record side; an album exactly at a limit fits. The split makes the longer side as short as the order allows. Each song counts in whole seconds, as in the album report. With a song of unknown length the total reads "more than", and no fit is promised. Tests: `tests/domain/test_TC_05_17_length_check.py` and `tests/ui/test_TC_05_17_album_length.py`.
 
 ## Out of scope (v1)
 

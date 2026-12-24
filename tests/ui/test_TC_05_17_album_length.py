@@ -68,13 +68,15 @@ def test_the_report_follows_the_order_after_a_move(shown) -> None:
 
 # Spec: TC-05-17
 @pytest.mark.parametrize("lengths, says, silent", [
-    ([1200.0, 1200.0], ["CD: fits.", "within the usual 22:00"], ["too long", "not known"]),
-    ([1320.0, 1320.0], ["within the usual 22:00"], ["too long"]),
-    ([1321.0, 1320.0], ["CD: fits.", "too long for one 12-inch record"], ["within"]),
-    ([2400.0, 2300.0], ["CD: only just fits", "1:18:00"], ["CD: fits."]),
-    ([2400.0, 2460.0], ["CD: too long by 1:03", "1:19:57"], ["CD: fits."]),
-    ([100.0, 0.0], ["Songs whose length is not known: 1."], []),
-    ([100.0], ["everything goes on side A (1:40)"], ["side B"]),
+    ([1200, 1200], ["CD: fits.", "within the usual 22:00"], ["too long", "not known"]),
+    ([1320, 1320], ["within the usual 22:00"], ["too long"]),
+    ([1321, 1320], ["CD: fits.", "too long for one 12-inch record"], ["within"]),
+    ([2400, 2300], ["CD: only just fits", "1:18:00"], ["CD: fits."]),
+    ([2400, 2460], ["CD: too long by 1:03", "1:19:57"], ["CD: fits."]),
+    ([100, 0], ["more than 1:40", "Songs whose length is not known: 1."],
+     ["fits", "within", "side B"]),
+    ([4800, 0], ["CD: too long by 0:03"], ["side A"]),
+    ([100], ["everything goes on side A (1:40)"], ["side B"]),
 ])
 def test_what_the_report_says(lengths, says, silent) -> None:
     text = length_report(lengths)
@@ -94,7 +96,7 @@ def test_a_song_missing_from_the_library_counts_as_unknown(shown) -> None:
 
 
 # Spec: TC-05-17
-def test_adding_a_song_in_the_library_updates_the_total(main_window) -> None:
+def test_adding_and_losing_a_song_updates_the_total(main_window) -> None:
     button = main_window.album_order_pane.length_button
     album = main_window._store.create(name="Mine", target_count=3)
     main_window.top_bar.switcher.set_current(album.id)
@@ -103,3 +105,17 @@ def test_adding_a_song_in_the_library_updates_the_total(main_window) -> None:
     main_window._on_selection_toggled(song.path, True)
     assert not button.isHidden()
     assert button.text().startswith("Total length: 0:01")
+    song.path.unlink()
+    main_window._library_watcher.refresh()
+    assert button.text() == "Total length: more than 0:00"
+
+
+# Spec: TC-05-17 - whole seconds per song, as the album report counts them.
+def test_the_parts_add_up_to_the_total(shown) -> None:
+    pane, fill, messages = shown
+    fill(600.4, 600.4)
+    assert pane.length_button.text() == "Total length: 20:00"
+    pane.length_button.click()
+    assert messages[-1].count("(10:00)") == 2
+    fill(4797.3)
+    assert "too long" not in pane.length_button.text()

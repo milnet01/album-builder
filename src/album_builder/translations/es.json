@@ -366,6 +366,7 @@
  "Close without saving the new times?": "¿Cerrar sin guardar los nuevos tiempos?",
  "Undo": "Deshacer",
  "Total length: {length}": "Duración total: {length}",
+ "Total length: more than {length}": "Duración total: más de {length}",
  "Total length: {length} - too long for a CD": "Duración total: {length} - demasiado largo para un CD",
  "Songs whose length is not known: {count}. The real total is longer.": "Canciones de duración desconocida: {count}. El total real es mayor.",
  "CD: too long by {over}. A CD holds {limit}.": "CD: se pasa por {over}. En un CD caben {limit}.",

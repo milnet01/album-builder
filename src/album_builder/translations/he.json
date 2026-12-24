@@ -366,6 +366,7 @@
  "Close without saving the new times?": "לסגור בלי לשמור את הזמנים החדשים?",
  "Undo": "ביטול הפעולה האחרונה",
  "Total length: {length}": "אורך כולל: {length}",
+ "Total length: more than {length}": "אורך כולל: יותר מ-{length}",
  "Total length: {length} - too long for a CD": "אורך כולל: {length} - ארוך מדי לתקליטור",
  "Songs whose length is not known: {count}. The real total is longer.": "שירים שאורכם לא ידוע: {count}. האורך האמיתי גדול יותר.",
  "CD: too long by {over}. A CD holds {limit}.": "תקליטור: ארוך מדי ב-{over}. תקליטור מכיל {limit}.",

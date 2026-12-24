@@ -366,6 +366,7 @@
  "Close without saving the new times?": "هل تريد الإغلاق دون حفظ الأوقات الجديدة؟",
  "Undo": "تراجع",
  "Total length: {length}": "المدة الكلية: {length}",
+ "Total length: more than {length}": "المدة الكلية: أكثر من {length}",
  "Total length: {length} - too long for a CD": "المدة الكلية: {length} - أطول من أن تتسع في قرص CD",
  "Songs whose length is not known: {count}. The real total is longer.": "أغانٍ مدتها غير معروفة: {count}. المدة الحقيقية أطول.",
  "CD: too long by {over}. A CD holds {limit}.": "قرص CD: أطول من اللازم بمقدار {over}. يتسع القرص لـ {limit}.",

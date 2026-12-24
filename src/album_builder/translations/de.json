@@ -366,6 +366,7 @@
  "Close without saving the new times?": "Schließen, ohne die neuen Zeiten zu speichern?",
  "Undo": "Rückgängig",
  "Total length: {length}": "Gesamtlänge: {length}",
+ "Total length: more than {length}": "Gesamtlänge: mehr als {length}",
  "Total length: {length} - too long for a CD": "Gesamtlänge: {length} - zu lang für eine CD",
  "Songs whose length is not known: {count}. The real total is longer.": "Titel mit unbekannter Länge: {count}. Die echte Gesamtlänge ist größer.",
  "CD: too long by {over}. A CD holds {limit}.": "CD: um {over} zu lang. Auf eine CD passen {limit}.",

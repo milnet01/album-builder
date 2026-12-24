@@ -484,6 +484,7 @@ class MainWindow(QMainWindow):
         self.queue_pane.row_activated.connect(self._controller.jump_to_position)
         for pane in self._library_panes:
             library_watcher.tracks_changed.connect(pane.set_library)
+        library_watcher.tracks_changed.connect(self.album_order_pane.set_library)
         # TC-01-10: an unreadable song stops a rescan; say so, naming it.
         library_watcher.scan_failed.connect(self._on_library_scan_failed)
         if library_watcher.last_error:
