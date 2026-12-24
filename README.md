@@ -16,8 +16,12 @@ right.](docs/screenshots/album-builder-curate.png)
 
 ## Status
 
-**v1.3.1 (2026-12-23): icon buttons show their pictures again in the Linux download.**
-Version 1.3.0 added a mini player, and playlists that fill themselves. One
+**v1.4.0 (2026-12-24): take your albums and playlists anywhere, and safer reports.**
+Copy an album or playlist to a USB stick, swap playlists with other music
+players, and stop the music after the current song. If you made reports from
+other people's song files with an earlier version, make them again before
+sharing them. Version 1.3.1 brought back the pictures on the icon buttons in
+the Linux download. Version 1.3.0 added a mini player, and playlists that fill themselves. One
 click shrinks the app into a small window that stays above your others. Smart playlists fill themselves from rules you choose. You can
 mark favourite songs with a heart, and browse by artist or album. On
 Windows there is now an installer, and a copy it installs updates itself.

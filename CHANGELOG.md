@@ -8,6 +8,10 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
+**Theme:** Take your albums and playlists anywhere, and safer reports
+
 ### Added
 
 - **Copy an album or playlist to a USB stick.** (MUSI-0423)
