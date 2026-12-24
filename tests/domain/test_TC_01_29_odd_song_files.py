@@ -38,3 +38,31 @@ def test_a_file_date_the_system_refuses_is_left_out(tracks_dir: Path, monkeypatc
     song = next(tracks_dir.glob("*.mp3"))
     os.utime(song, (-10, -10))
     assert Track.from_path(song).modified is None
+
+
+@pytest.mark.parametrize("error", [IndexError(), KeyError(18432), ValueError("x"), OSError()])
+def test_a_damaged_song_does_not_hide_the_others(tracks_dir: Path, monkeypatch, error) -> None:
+    # Spec: TC-01-30. mutagen raised each of these on a damaged Ogg, WMA or MP3.
+    from album_builder.domain.library import Library
+
+    whole = len(Library.scan(tracks_dir).tracks)
+    bad = sorted(tracks_dir.glob("*.mp3"))[0].resolve()
+    real = module.MutagenFile
+
+    def opener(path):
+        if path == bad:
+            raise error
+        return real(path)
+
+    monkeypatch.setattr(module, "MutagenFile", opener)
+    assert len(Library.scan(tracks_dir).tracks) == whole
+
+
+def test_a_drive_error_is_still_reported(tracks_dir: Path, monkeypatch) -> None:
+    # Spec: TC-01-30
+    def opener(_path):
+        raise OSError(5, "Input/output error")
+
+    monkeypatch.setattr(module, "MutagenFile", opener)
+    with pytest.raises(OSError, match="Input/output"):
+        Track.from_path(next(tracks_dir.glob("*.mp3")))

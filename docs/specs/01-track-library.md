@@ -214,6 +214,7 @@ The watcher mechanism (TC-01-P2-01, TC-01-P2-02) ships in Phase 2 via the `Libra
 - **TC-01-27** — Picking a side-list entry leaves only that entry's songs in the table; a search then narrows within them. *All songs*, or switching back to *No grouping*, shows every song that matches the search. Test: `tests/ui/test_TC_01_26_library_grouping.py`.
 - **TC-01-28** — When the library changes, the side list is rebuilt. The picked entry stays picked while any song still carries it; otherwise *All songs* is picked. Test: `tests/ui/test_TC_01_26_library_grouping.py`.
 - **TC-01-29** — A loudness tag beyond 60 dB or not a number, a WMA picture stored as text, and a file date the system refuses are each read as absent.
+- **TC-01-30** — A damaged song whose tags cannot be read is listed by its file name, whatever error the tag reader raises; the other songs still load. A drive error, one with a system error number, is still reported.
 - **TC-01-P2-04** — `Library.search()` excludes `is_missing` tracks by default; opt-in via `include_missing=True`. *(deferred — requires search-filter parameter; tracked for a later phase)*
 
 ### Coverage map (Phase 1)

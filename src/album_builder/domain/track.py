@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import logging
 import re
 import struct
 from dataclasses import dataclass
@@ -15,6 +16,8 @@ from mutagen.asf import ASFTags
 from mutagen.flac import Picture
 from mutagen.id3 import APIC, COMM, ID3, TCON, USLT
 from mutagen.mp4 import MP4Cover, MP4Tags
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -152,8 +155,19 @@ def _open_tags(opener, path: Path):
         underlying = exc.__context__
         if underlying is None and exc.args and isinstance(exc.args[0], OSError):
             underlying = exc.args[0]
-        if isinstance(underlying, OSError):
+        # mutagen raises a bare OSError, with no error number, for a file that
+        # ends too soon: that is a damaged file, not a drive in trouble.
+        if isinstance(underlying, OSError) and underlying.errno is not None:
             raise underlying from exc
+        return None
+    except OSError as exc:
+        if exc.errno is not None:
+            raise
+        return None
+    except Exception as exc:
+        # Some damaged Ogg and WMA files reach mutagen's own bugs (IndexError,
+        # KeyError, ValueError). One such song must not hide all the others.
+        logger.warning("%s: damaged tags: %r", path, exc)
         return None
 
 
