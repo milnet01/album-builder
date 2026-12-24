@@ -345,5 +345,9 @@
  "Part of the copy is still in {folder}.": "Parte da cópia ainda está em {folder}.",
  "Cannot delete album": "Não é possível excluir o álbum",
  "Your last changes could not be saved: {error}. The app will try again after your next change and when you close it.": "Não foi possível salvar suas últimas alterações: {error}. O aplicativo tentará de novo após sua próxima alteração e ao ser fechado.",
- "These album folders were not opened, because they are damaged or a copy of another album: {names}. Their files are still there.": "Estas pastas de álbum não foram abertas porque estão danificadas ou são cópia de outro álbum: {names}. Os arquivos continuam lá."
+ "These album folders were not opened, because they are damaged or a copy of another album: {names}. Their files are still there.": "Estas pastas de álbum não foram abertas porque estão danificadas ou são cópia de outro álbum: {names}. Os arquivos continuam lá.",
+ "Your albums folder was not found:\n{folder}\n\nIf it is on a drive that is not plugged in, plug it in and try again.": "A pasta de álbuns não foi encontrada:\n{folder}\n\nSe ela está em uma unidade desconectada, conecte-a e tente de novo.",
+ "The folder could not be made: {error}": "Não foi possível criar a pasta: {error}",
+ "Try again": "Tentar de novo",
+ "Start with an empty folder": "Começar com uma pasta vazia"
 }
