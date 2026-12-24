@@ -664,10 +664,12 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.
 
-- 📋 [MUSI-0423] **Copy an album or playlist to a USB stick or phone.**
+- ✅ [MUSI-0423] **Copy an album or playlist to a USB stick or phone.**
   Clementine: "Copy music to your iPod, MTP or mass-storage USB
   player." Copies only; never changes Tracks/. Plain folder first; MTP
   later if wanted.
+  Shipped 2026-12-24 on main (merge cc8bd84). Copies to a plain folder; phones over MTP are not covered.
+  Spec 08 TC-08-23 to TC-08-26.
   **Layman:** Copy the songs of an album or playlist to a USB stick or phone folder to take them with you.
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.
@@ -790,18 +792,22 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   Kind: release.
   Source: in-session-2026-12-23.
 
-- 🚧 [MUSI-0434] **Song text in reports is shown as text, never as markup.**
+- ✅ [MUSI-0434] **Song text in reports is shown as text, never as markup.**
   Autoescape was off because the template ends in .j2, so MUSI-0112 and
   the 2026-07-25 "Verified clean" note were wrong. In 1.3.1 too. Fixed on
   branch copy-to-folder; its tests are queued. Must be in 1.4.0.
+  Shipped 2026-12-24 on main (merge cc8bd84). Spec 09 TC-09-33. Not in a
+  release yet.
   **Layman:** A song with crafted tags could put a private file from your computer in the PDF you share. This closes that.
   Kind: security.
   Source: review-2026-12-23 three lanes.
   Priority: 1.
 
-- 🚧 [MUSI-0435] **A full or missing drive, a broken settings file or an odd song file no longer closes the app or loses data.**
+- ✅ [MUSI-0435] **A full or missing drive, a broken settings file or an odd song file no longer closes the app or loses data.**
   Thirteen findings, proven or to be proven by their tests. Fixed on
   branch copy-to-folder; its tests are queued.
+  Shipped 2026-12-24 on main (merge cc8bd84). Specs 01, 06, 10, 20, 26
+  and 28.
   **Layman:** The app tells you when it cannot save, keeps your changes and tries again.
   Kind: review-fix.
   Source: review-2026-12-23 three lanes.
@@ -817,54 +823,67 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   Source: review-2026-12-23 three lanes.
   Priority: 2.
 
-- 📋 [MUSI-0437] **Two album folders with the same id: the copy silently replaces the original.**
+- ✅ [MUSI-0437] **Two album folders with the same id: the copy silently replaces the original.**
   Read from the code on 2026-12-23, not yet proven.
   album_store.rescan keeps the last folder it finds for an id. Keep the
   first, and name the second in a message.
+  Shipped 2026-12-24 on main (merge cc8bd84). The shorter folder name wins and the
+  other is named at start. Spec 10 TC-10-31.
   **Layman:** Copying an album folder as a backup must not make the app save into the backup.
   Kind: review-fix.
   Source: review-2026-12-23 three lanes.
   Priority: 2.
 
-- 📋 [MUSI-0438] **Quitting while lyrics are being timed leaves that work running.**
+- 🚫 [MUSI-0438] **Quitting while lyrics are being timed leaves that work running.**
   Read from the code on 2026-12-23, not yet proven.
   closeEvent stops every other worker but not AlignmentService. A plain
   wait would hang the quit, as model.transcribe cannot be interrupted.
+  Refuted 2026-12-24. With a stub WhisperX stuck in a step, the old code
+  exits normally in 3 s, both alone and owned by a closed window. A real
+  WhisperX run was not tried.
   **Layman:** Quitting during lyric timing should close the app cleanly.
   Kind: review-fix.
   Source: review-2026-12-23 three lanes.
   Priority: 3.
 
-- 📋 [MUSI-0439] **Starting with the albums drive unplugged shows no window, or makes a second empty library.**
+- ✅ [MUSI-0439] **Starting with the albums drive unplugged shows no window, or makes a second empty library.**
   Read from the code on 2026-12-23, not yet proven.
   AlbumStore.__init__ creates a configured albums_folder with its parents.
   Offer retry, choose another folder, or quit.
+  Shipped 2026-12-24 on main (merge cc8bd84). A box offers try again, start with an empty
+  folder, or quit. Spec 10 TC-10-32.
   **Layman:** With the drive unplugged, the app should say so and wait for it.
   Kind: review-fix.
   Source: review-2026-12-23 three lanes.
   Priority: 3.
 
-- 📋 [MUSI-0440] **An album that cannot be loaded disappears without a word.**
+- ✅ [MUSI-0440] **An album that cannot be loaded disappears without a word.**
   Read from the code on 2026-12-23, not yet proven.
   rescan only logs it. A healthy album is hidden too when load_album
   cannot save a small repair.
+  Shipped 2026-12-24 on main (merge cc8bd84). Spec 10 TC-10-31.
   **Layman:** The app should name an album it could not open instead of hiding it.
   Kind: review-fix.
   Source: review-2026-12-23 three lanes.
   Priority: 3.
 
-- 📋 [MUSI-0441] **Small mini-player faults: pane widths reset, and a failed temporary folder blocks leaving it.**
+- ✅ [MUSI-0441] **Small mini-player faults: pane widths reset, and a failed temporary folder blocks leaving it.**
   Read from the code on 2026-12-23, not yet proven.
   _save_state_now saves the sizes of a splitter never shown;
   window_placement._run_script calls mkdtemp outside its try.
+  Shipped 2026-12-24 on main (merge cc8bd84). Spec 30 TC-30-17 and
+  TC-30-18.
   **Layman:** Two rare mini-player annoyances.
   Kind: review-fix.
   Source: review-2026-12-23 three lanes.
   Priority: 4.
 
-- 📋 [MUSI-0442] **Check whether a damaged song can stop the music folder from loading.**
+- ✅ [MUSI-0442] **Check whether a damaged song can stop the music folder from loading.**
   LibraryWatcher catches OSError only. Does mutagen raise anything but
   MutagenError on damaged files? Try truncated files of each format.
+  Shipped 2026-12-24 on main (merge cc8bd84). Real: 13 of 7000 damaged copies of short test
+  songs raised IndexError, KeyError, ValueError or a bare OSError.
+  None after the fix. Spec 01 TC-01-30.
   **Layman:** One damaged song should never hide the rest.
   Kind: investigate.
   Source: review-2026-12-23 three lanes.

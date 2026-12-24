@@ -10,6 +10,12 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
 
 ### Added
 
+- **Copy an album or playlist to a USB stick.** (MUSI-0423)
+  File > Copy Album to a Folder and File > Copy Playlist to a Folder put
+  the songs in a new folder, numbered in play order, with a playlist file.
+  Nothing already on the stick is replaced, and your own song files are
+  never changed.
+
 - **Swap playlists with other music players.** (MUSI-0422)
   File > Import Playlist brings in an M3U, XSPF or PLS file, using the
   songs you already have and listing any you don't. File > Export Playlist
@@ -27,6 +33,25 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
   The tick clears itself after it has stopped once.
 
 ### Fixed
+
+- **A backup copy of an album folder no longer takes over from the original.** (MUSI-0437)
+  The app keeps using the original, and tells you at start which folder it
+  left out.
+
+- **Starting with your albums drive unplugged now asks what to do.** (MUSI-0439)
+  The app used to make a second, empty library, or show no window at all.
+
+- **An album that cannot be opened is named instead of vanishing.** (MUSI-0440)
+
+- **One damaged song no longer stops the rest of your music loading.** (MUSI-0442)
+
+- **A full or unplugged drive no longer closes the app.** (MUSI-0435)
+  It now tells you a change could not be saved, and tries again with the
+  next change and when you quit.
+
+- **Quitting from the tray while the window is hidden now saves everything.**
+
+- **The full window keeps its pane widths after a start in the mini player.** (MUSI-0441)
 
 - **Renaming an album now updates its playlist file.**
   The playlist kept the old album name until you next changed the album.
@@ -46,6 +71,14 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
   boxes, on screen and in the album report. The app now also uses the
   fonts on your computer. If your computer has no font for a script,
   install one (for example a Noto font) and restart the app.
+
+### Security
+
+- **Song details can no longer pull private files into a report.** (MUSI-0434)
+  A specially made song file could hide commands in its title or lyrics,
+  and the album report could then include a file from your computer. This
+  affects 1.3.1 and earlier. If you made reports from other people's song
+  files, make them again before sharing them.
 
 ## [1.3.1] - 2026-12-23
 
