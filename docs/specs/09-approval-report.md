@@ -79,6 +79,7 @@ The mirror sequence for **unapprove** is owned by Spec 02 §unapprove.
    - Album name, target count, current selection count
    - The 8 / 12 / etc. status with colour
    - Any warnings (selected count ≠ target, missing tracks, broken symlinks)
+   - What a music shop would ask to be better, under "Only if you plan to sell this album". These notes never stop the approval.
 3. User clicks "Approve and generate report" or "Cancel". The progress dialog (step 4) is **non-cancellable** once started; the approve button is **disabled for the duration** of the in-flight render — a queued click while a previous approve is still running is dropped (no queueing).
 4. A modal progress dialog runs the work: `Exporting symlinks… → Rendering PDF… → Rendering HTML… → Writing .approved`. Typical total: <2 s for a 12-track album.
 5. On success: dialog closes, top bar shows the album name prefixed with `Glyphs.LOCK` (Spec 11 §Glyphs) and a "Reopen for editing" button replaces the approve button. A success toast: `"Approved · report at <abs-path-to-pdf>"`.
@@ -267,6 +268,7 @@ Each clause is a testable assertion. Tests must reference its TC ID via a `# Spe
 - **TC-09-31** — Embedded fonts are readable. `pdffonts` on the PDF `render_report` writes for an album with Latin, Arabic and Hebrew text prints no `Embedded font file may be invalid` line. A second case renders the same album with `Cantarell` forced to the front of the stack and expects that line, so the check is shown to catch a bad font. Both are skipped where `pdffonts` is absent; the second also where `fc-match Cantarell` does not resolve to `Cantarell-VF.otf`. The check sees only the fonts installed where it runs (MUSI-0390).
 - **TC-09-32** — Print is light, screen is dark. The first page of the report rendered for print (WeasyPrint's default media) has a median pixel brightness, and a page-margin pixel brightness, of at least 230 out of 255; the same HTML rendered with `media_type="screen"` has a median of at most 40. Skipped where `pdftoppm` is absent (MUSI-0393).
 - **TC-09-33** — Text from song files is never markup: tags, comments and lyrics are escaped once, and the PDF renderer fetches only `data:` addresses, so no tag can put a file from the computer in a shared PDF. A song name that is not real text does not stop the report.
+- **TC-09-34** — The approve dialog notes: a cover that is not square or is under 1400 x 1400 pixels, or none that can be read; how many songs are below CD quality (lossy, under 16 bits, or under 44.1 kHz); how many have no lyrics. The cover measured is the one the report uses. A song that is missing or whose format cannot be read is not counted against the album. Test: `tests/services/test_TC_09_34_release_check.py`.
 
 (Visual regression — pixel-diff PDF vs golden — stays manual / opt-in. Not part of the TC contract because pixel-exact comparison is brittle.)
 

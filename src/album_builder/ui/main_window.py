@@ -87,6 +87,7 @@ from album_builder.services.playlist_files import (
     write_playlist_file,
 )
 from album_builder.services.playlist_store import PlaylistStore
+from album_builder.services.release_check import release_notes
 from album_builder.services.replaygain import ReplayGainService
 from album_builder.services.report import list_warnings, report_paths_for
 from album_builder.services.smart_playlist_store import SmartPlaylistStore
@@ -848,6 +849,11 @@ class MainWindow(QMainWindow):
         )
         if warn_text:
             body += "\n\n" + tr("Warnings:\n{warnings}", warnings=warn_text)
+        notes = release_notes(album, self._library_watcher.library())
+        if notes:
+            body += "\n\n" + tr(
+                "Only if you plan to sell this album:\n{notes}",
+                notes="\n".join(f"  - {n}" for n in notes))
         # Custom dialog: Spec 09 §The approve flow step 3 mandates literal
         # button labels ("Approve and generate report" / "Cancel") with
         # default-Cancel for destructive UI. Qt's `question()` shorthand

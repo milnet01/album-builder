@@ -377,5 +377,10 @@
  "That is too long for one 12-inch record: more than {limit} on a side makes it quieter and noisier.": "זה ארוך מדי לתקליט אחד של 12 אינץ': יותר מ-{limit} לצד הופך אותו לשקט ורועש יותר.",
  "Each side is within the usual {limit} limit.": "כל צד בתוך המגבלה הרגילה של {limit}.",
  "Check whether the album fits a CD or a vinyl record": "בדיקה אם האלבום נכנס בתקליטור או בתקליט ויניל",
- "Album length": "אורך האלבום"
+ "Album length": "אורך האלבום",
+ "There is no cover picture that can be read.": "אין תמונת עטיפה שאפשר לקרוא.",
+ "The cover is {width} x {height} pixels. Shops ask for a square picture of at least {least} x {least}.": "העטיפה היא {width} x {height} פיקסלים. חנויות מבקשות תמונה ריבועית של לפחות {least} x {least}.",
+ "Songs below CD quality, such as MP3: {count}. Shops ask for WAV, FLAC or AIFF files.": "שירים מתחת לאיכות תקליטור, כמו MP3: {count}. חנויות מבקשות קובצי WAV, ‏FLAC או AIFF.",
+ "Songs with no lyrics: {count}.": "שירים ללא מילים: {count}.",
+ "Only if you plan to sell this album:\n{notes}": "רק אם בכוונתך למכור את האלבום הזה:\n{notes}"
 }

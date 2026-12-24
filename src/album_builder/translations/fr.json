@@ -377,5 +377,10 @@
  "That is too long for one 12-inch record: more than {limit} on a side makes it quieter and noisier.": "C'est trop long pour un seul disque 12 pouces : plus de {limit} par face le rend moins fort et plus bruyant.",
  "Each side is within the usual {limit} limit.": "Chaque face respecte la limite habituelle de {limit}.",
  "Check whether the album fits a CD or a vinyl record": "Vérifier si l'album tient sur un CD ou un disque vinyle",
- "Album length": "Durée de l'album"
+ "Album length": "Durée de l'album",
+ "There is no cover picture that can be read.": "Aucune image de pochette lisible.",
+ "The cover is {width} x {height} pixels. Shops ask for a square picture of at least {least} x {least}.": "La pochette fait {width} x {height} pixels. Les boutiques demandent une image carrée d'au moins {least} x {least}.",
+ "Songs below CD quality, such as MP3: {count}. Shops ask for WAV, FLAC or AIFF files.": "Titres en dessous de la qualité CD, comme le MP3 : {count}. Les boutiques demandent des fichiers WAV, FLAC ou AIFF.",
+ "Songs with no lyrics: {count}.": "Titres sans paroles : {count}.",
+ "Only if you plan to sell this album:\n{notes}": "Seulement si vous comptez vendre cet album :\n{notes}"
 }

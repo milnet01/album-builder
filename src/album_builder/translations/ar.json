@@ -377,5 +377,10 @@
  "That is too long for one 12-inch record: more than {limit} on a side makes it quieter and noisier.": "هذا أطول من أن يتسع في أسطوانة واحدة مقاس 12 بوصة: أكثر من {limit} للوجه يجعل الصوت أخفض وأكثر ضجيجًا.",
  "Each side is within the usual {limit} limit.": "كل وجه ضمن الحد المعتاد {limit}.",
  "Check whether the album fits a CD or a vinyl record": "التحقق مما إذا كان الألبوم يتسع في قرص CD أو أسطوانة فينيل",
- "Album length": "مدة الألبوم"
+ "Album length": "مدة الألبوم",
+ "There is no cover picture that can be read.": "لا توجد صورة غلاف يمكن قراءتها.",
+ "The cover is {width} x {height} pixels. Shops ask for a square picture of at least {least} x {least}.": "حجم الغلاف {width} x {height} بكسل. تطلب المتاجر صورة مربعة لا تقل عن {least} x {least}.",
+ "Songs below CD quality, such as MP3: {count}. Shops ask for WAV, FLAC or AIFF files.": "أغانٍ دون جودة CD، مثل MP3: {count}. تطلب المتاجر ملفات WAV أو FLAC أو AIFF.",
+ "Songs with no lyrics: {count}.": "أغانٍ بلا كلمات: {count}.",
+ "Only if you plan to sell this album:\n{notes}": "فقط إذا كنت تنوي بيع هذا الألبوم:\n{notes}"
 }
