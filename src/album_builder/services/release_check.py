@@ -74,19 +74,20 @@ def has_cd_quality(path: Path) -> bool:
 
 def _cover_size(album: Album, tracks: list[Track]) -> tuple[int, int] | None:
     """Width and height of the cover the report uses: the album's own, else
-    its first song's."""
-    data = None
+    its first song's, passing over one that cannot be read."""
+    pictures = [tracks[0].cover_data]
     if album.cover_override:
         try:
-            data = Path(album.cover_override).read_bytes()
-        except OSError as exc:
+            pictures.insert(0, Path(album.cover_override).read_bytes())
+        except (OSError, ValueError) as exc:  # ValueError: a path with a null in it
             logger.warning("cover_override read failed: %s", exc)
-    data = data or tracks[0].cover_data
-    if not data:
-        return None
-    try:
-        with Image.open(io.BytesIO(data)) as image:
-            return image.size
-    except Exception as exc:  # Pillow raises several types on bad bytes
-        logger.warning("cover cannot be read: %s", exc)
-        return None
+    for data in pictures:
+        if not data:
+            continue
+        try:
+            with Image.open(io.BytesIO(data)) as image:
+                image.load()  # the size alone would accept a cut-off picture
+                return image.size
+        except Exception as exc:  # Pillow raises several types on bad bytes
+            logger.warning("cover cannot be read: %s", exc)
+    return None

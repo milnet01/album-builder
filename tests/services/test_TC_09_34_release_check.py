@@ -60,6 +60,7 @@ def test_an_album_a_shop_would_take_gets_no_notes(notes_for) -> None:
     (_picture(2000, 1500), "2000 x 1500"),
     (None, "no cover picture"),
     (b"not a picture", "no cover picture"),
+    (_picture(1400, 1400)[:-3000], "no cover picture"),
 ])
 def test_a_cover_too_small_or_not_square_is_named(notes_for, cover, says) -> None:
     [note] = notes_for(cover_data=cover)
@@ -100,6 +101,8 @@ def test_an_mp4_file_is_judged_by_its_codec(monkeypatch, codec, good) -> None:
 # Spec: TC-09-34
 def test_an_unreadable_file_is_not_blamed(tmp_path, monkeypatch) -> None:
     assert has_cd_quality(tmp_path / "gone.flac")
+    (tmp_path / "text.wma").write_text("not audio", encoding="utf-8")
+    assert has_cd_quality(tmp_path / "text.wma")
 
     def broken(_path):
         raise IndexError("damaged")
@@ -117,6 +120,18 @@ def test_the_albums_own_cover_is_the_one_measured(tmp_path, tagged_track) -> Non
     album.track_paths = [library.tracks[0].path]
     album.cover_override = own
     assert "10 x 20" in release_notes(album, library)[0]
+
+
+# Spec: TC-09-34 - the report falls back to the first song's cover too.
+@pytest.mark.parametrize("own", ["broken.png", "gone.png", "nul\0.png"])
+def test_a_bad_own_cover_gives_way_to_the_first_songs(tmp_path, tagged_track, own) -> None:
+    song = replace(Library.scan(tagged_track("a.mp3").parent).tracks[0],
+                   cover_data=_picture(30, 40))
+    (tmp_path / "broken.png").write_bytes(b"not a picture")
+    album = Album.create(name="x", target_count=1)
+    album.track_paths = [song.path]
+    album.cover_override = tmp_path / own
+    assert "30 x 40" in release_notes(album, Library(folder=tmp_path, tracks=(song,)))[0]
 
 
 # Spec: TC-09-34
