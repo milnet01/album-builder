@@ -42,7 +42,7 @@ class Toast(QFrame):
         self._timer.timeout.connect(self.hide)
         self.hide()
 
-    def show_message(self, msg: str) -> None:
+    def show_message(self, msg: str, dismiss_ms: int | None = None) -> None:
         self.message_label.setText(msg)
         # L7-H2 (Theme F / WCAG 2.2 §4.1.3 Status Messages): the canonical
         # cure is QAccessible.updateAccessibility(QAccessibleEvent.Alert)
@@ -58,4 +58,4 @@ class Toast(QFrame):
         self.message_label.setAccessibleDescription(msg)
         self.show()
         self.raise_()
-        self._timer.start(self._auto_dismiss_ms)
+        self._timer.start(self._auto_dismiss_ms if dismiss_ms is None else dismiss_ms)

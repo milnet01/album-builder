@@ -374,7 +374,7 @@ Each clause is a testable assertion. Tests must reference its TC ID via a `# Spe
 - **TC-10-28** — A failed debounced write stays pending: `DebouncedWriter.failed` fires, `flush_all` tries it again, and `cancel` drops it.
 - **TC-10-29** — A `settings.json` that is not JSON, not UTF-8 or not an object is renamed to `settings.json.corrupt.bak` before the first save; one that cannot be read at that moment is not saved over. A byte-order mark is accepted.
 - **TC-10-30** — A disk error while saving state, an album or a playlist shows a toast, once per run of failures for `state.json`; one while creating, deleting or reopening an album shows a warning. Neither closes the app, nor does a network drive that drops during playback.
-- **TC-10-31** — A second folder holding an album id already loaded is left out, the shortest folder name winning; it and any folder with an unreadable `album.json` are named in a toast at start. A repair made while loading that cannot be saved still opens the album.
+- **TC-10-31** — When two folders hold one album id, one is opened: the folder named after its album, then the one with the later `updated_at`, then the shorter name. The other is left out and its files are not touched. It and any folder with an unreadable `album.json` are named at start. A repair made while loading that cannot be saved still opens the album. Messages from the start come together in one toast when the full window first shows, for 20 seconds.
 - **TC-10-32** — At start, when `albums_folder` is set but is not there, nothing is made: a box names it and offers *Try again*, *Start with an empty folder* and *Quit*. Closing the box quits.
 
 ## Out of scope (v1)

@@ -58,10 +58,16 @@ def test_a_damaged_song_does_not_hide_the_others(tracks_dir: Path, monkeypatch, 
     assert len(Library.scan(tracks_dir).tracks) == whole
 
 
-def test_a_drive_error_is_still_reported(tracks_dir: Path, monkeypatch) -> None:
-    # Spec: TC-01-30
+@pytest.mark.parametrize("wrapped", [True, False])
+def test_a_drive_error_is_still_reported(tracks_dir: Path, monkeypatch, wrapped) -> None:
+    # Spec: TC-01-30. mutagen wraps most drive errors in its own.
     def opener(_path):
-        raise OSError(5, "Input/output error")
+        try:
+            raise OSError(5, "Input/output error")
+        except OSError as exc:
+            if wrapped:
+                raise module.mutagen.MutagenError(exc) from exc
+            raise
 
     monkeypatch.setattr(module, "MutagenFile", opener)
     with pytest.raises(OSError, match="Input/output"):

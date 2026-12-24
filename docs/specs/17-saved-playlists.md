@@ -684,7 +684,7 @@ tests build real widgets under the offscreen QPA and monkeypatch
   byte-for-byte unchanged at construction. On a clean or absent file `load_failed` is
   `False`. The first mutation while `load_failed` is `True` renames the original to
   `playlists.json.corrupt.bak` before writing the new catalogue (the original bytes
-  survive). MainWindow construction over a corrupt file shows a `Toast` (driven by
+  survive). A MainWindow first shown over a corrupt file shows a `Toast` (driven by
   `load_failed`) and does not over a clean file. A too-new `schema_version` sets
   `read_only` (not `load_failed`); a later mutation changes `playlists()` but leaves
   the file byte-for-byte unchanged and writes no `.corrupt.bak`, and MainWindow

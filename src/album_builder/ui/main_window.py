@@ -119,6 +119,7 @@ SPLITTER_RATIO_TOTAL = 13
 # Spec 26 §4.4: while playing, state.json is saved this often, so a crash loses
 # at most this much of the listening position. Read at each timer start.
 POSITION_SAVE_INTERVAL_MS = 10_000
+STARTUP_NOTES_MS = 20_000  # time to read several sentences
 
 # A full window smaller than this is a mistake, never the user's size.
 MIN_WINDOW_WIDTH = 400
@@ -385,44 +386,47 @@ class MainWindow(QMainWindow):
         self._copy_progress: QProgressDialog | None = None
         self._duplicates_dialog: DuplicatesDialog | None = None
 
+        # Told in one toast when this window first shows (TC-10-31): before that
+        # it would run out unseen.
         # Spec 17 §Startup degradation: a corrupt playlists.json started an
         # empty catalogue without touching the file (it is renamed to
-        # .corrupt.bak on the first save). Tell the user via a toast.
+        # .corrupt.bak on the first save).
+        self._startup_notes: list[str] = []
         if store.not_opened:
-            self._show_toast(tr(
+            self._startup_notes.append(tr(
                 "These album folders were not opened, because they are damaged or a "
                 "copy of another album: {names}. Their files are still there.",
                 names=", ".join(store.not_opened),
             ))
         if self._playlist_store.load_failed:
-            self._show_toast(tr(
+            self._startup_notes.append(tr(
                 "playlists.json was unreadable; started an empty list. "
                 "Your original file is preserved as playlists.json.corrupt.bak."
             ))
         elif self._playlist_store.read_only:
-            self._show_toast(tr(
+            self._startup_notes.append(tr(
                 "Playlists were saved by a newer Album Builder. "
                 "They are not shown, and changes will not be saved until you update the app."
             ))
         # Spec 29 §4.1: the same for play_history.json, and a newer app's file.
         if self._play_history.load_failed:
-            self._show_toast(tr(
+            self._startup_notes.append(tr(
                 "play_history.json was unreadable; started with no hearts or play "
                 "counts. Your original file is preserved as play_history.json.corrupt.bak."
             ))
         elif self._play_history.read_only:
-            self._show_toast(tr(
+            self._startup_notes.append(tr(
                 "Hearts and play counts were saved by a newer Album Builder. "
                 "Changes will not be saved until you update the app."
             ))
         # Spec 31 §4.3: the same for smart_playlists.json.
         if self._smart_store.load_failed:
-            self._show_toast(tr(
+            self._startup_notes.append(tr(
                 "smart_playlists.json was unreadable; started with no smart playlists. "
                 "Your original file is preserved as smart_playlists.json.corrupt.bak."
             ))
         elif self._smart_store.read_only:
-            self._show_toast(tr(
+            self._startup_notes.append(tr(
                 "Smart playlists were saved by a newer Album Builder. "
                 "They are not shown, and changes will not be saved until you update the app."
             ))
@@ -480,9 +484,7 @@ class MainWindow(QMainWindow):
         # TC-01-10: an unreadable song stops a rescan; say so, naming it.
         library_watcher.scan_failed.connect(self._on_library_scan_failed)
         if library_watcher.last_error:
-            QTimer.singleShot(0, lambda e=library_watcher.last_error: (
-                self._on_library_scan_failed(e)
-            ))
+            self._startup_notes.append(self._scan_failed_text(library_watcher.last_error))
         # Spec 17 (Phase D): saved playlists. The store drives both panes; both
         # are seeded once at construction (and the library once, so tracks
         # render with titles before the first rescan). tracks_changed also
@@ -1097,7 +1099,10 @@ class MainWindow(QMainWindow):
         self._show_toast(tr("Restart Album Builder to use {language}.", language=name))
 
     def _on_library_scan_failed(self, error: str) -> None:
-        self._show_toast(tr("Couldn't read your music folder: {error}", error=error))
+        self._show_toast(self._scan_failed_text(error))
+
+    def _scan_failed_text(self, error: str) -> str:
+        return tr("Couldn't read your music folder: {error}", error=error)
 
     def _show_toast(self, message: str) -> None:
         """Surface a message via the toast widget. The toast is constructed
@@ -1107,6 +1112,7 @@ class MainWindow(QMainWindow):
         toast = getattr(self, "_toast", None)
         if toast is not None and hasattr(toast, "show_message"):
             toast.show_message(message)
+            self._place_toast()
         else:
             logger.info("toast: %s", message)
 
@@ -2090,12 +2096,23 @@ class MainWindow(QMainWindow):
         if self._restore_splitter_sizes:
             self.splitter.setSizes(self._restore_splitter_sizes)
             self._restore_splitter_sizes = []
+        if self._startup_notes:
+            # One toast for all of them: a second would replace the first.
+            self._toast.show_message("\n".join(self._startup_notes), STARTUP_NOTES_MS)
+            self._place_toast()
+            self._startup_notes = []
+
+    def _place_toast(self) -> None:
+        """Along the bottom edge, as tall as its message needs."""
+        width = self.width() - 40
+        height = max(40, self._toast.heightForWidth(width))
+        self._toast.setGeometry(20, self.height() - 20 - height, width, height)
 
     def resizeEvent(self, e) -> None:
         super().resizeEvent(e)
         # Bottom-of-window banner; sits above the bottom edge.
         if hasattr(self, "_toast"):
-            self._toast.setGeometry(20, self.height() - 60, self.width() - 40, 40)
+            self._place_toast()
         if self._is_squashed():
             QTimer.singleShot(0, self._unsquash)
         else:

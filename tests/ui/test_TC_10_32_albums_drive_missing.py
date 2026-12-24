@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 from PyQt6.QtCore import QTimer
@@ -68,3 +69,19 @@ def test_each_button_gives_its_answer(qtbot, tmp_path: Path, label, answer) -> N
 
     QTimer.singleShot(100, press)
     assert app._ask_about_missing_albums(tmp_path / "gone") == answer
+
+
+def test_the_start_asks_before_it_opens_any_album(tmp_path: Path, monkeypatch) -> None:
+    # Spec: TC-10-32
+    lock = MagicMock()
+    asked: list[Path | None] = []
+    monkeypatch.setattr(app.sys, "argv", ["album-builder"])
+    for name in ("QApplication", "setup_language", "resolve_app_icon"):
+        monkeypatch.setattr(app, name, MagicMock())
+    monkeypatch.setattr(app, "acquire_single_instance_lock", lambda: lock)
+    monkeypatch.setattr(app.settings, "read_albums_folder", lambda: tmp_path / "gone")
+    monkeypatch.setattr(app, "_albums_folder_ready", lambda f: bool(asked.append(f)))
+    monkeypatch.setattr(app, "AlbumStore", lambda *_a: pytest.fail("opened"))
+    assert app.run() == 0
+    assert asked == [tmp_path / "gone"]
+    lock.detach.assert_called_once()

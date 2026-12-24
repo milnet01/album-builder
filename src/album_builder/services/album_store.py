@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import shutil
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -19,7 +20,9 @@ from album_builder.domain.slug import slugify, unique_slug
 from album_builder.persistence.album_io import (
     ALBUM_JSON,
     AlbumDirCorrupt,
+    AlbumIdentity,
     load_album,
+    read_identity,
     save_album,
     save_album_for_approve,
     save_album_for_unapprove,
@@ -195,9 +198,8 @@ class AlbumStore(QObject):
         new_folders: dict[UUID, Path] = {}
         not_opened: list[str] = []
         try:
-            entries = sorted(
-                self._albums_dir.iterdir() if self._albums_dir.exists() else [],
-                key=lambda entry: (len(entry.name), entry.name),
+            entries = _originals_first(
+                self._albums_dir.iterdir() if self._albums_dir.exists() else []
             )
         except OSError as exc:
             # PermissionError / OSError on iterdir leaves the store untouched
@@ -206,13 +208,18 @@ class AlbumStore(QObject):
             logger.warning("rescan: cannot list %s (%s); keeping existing state",
                            self._albums_dir, exc)
             return
-        for entry in entries:
+        for entry, identity in entries:
             if not entry.is_dir() or entry.name == TRASH_DIRNAME:
                 continue
             # Skip dotfile / dunder directories silently (e.g. __pycache__,
             # .git, .DS_Store dirs) - users dropping random folders into
             # Albums/ should not produce per-rescan AlbumDirCorrupt warnings.
             if entry.name.startswith(".") or entry.name.startswith("__"):
+                continue
+            if identity.id in new_albums:
+                # A folder copied as a backup; the original came first.
+                logger.warning("%s holds a copy of %s", entry, new_folders[identity.id])
+                not_opened.append(entry.name)
                 continue
             try:
                 album = load_album(entry)
@@ -225,12 +232,6 @@ class AlbumStore(QObject):
                 # Defensive: any unexpected exception (e.g. a future
                 # _deserialize bug) shouldn't abort the whole rescan.
                 logger.exception("unexpected error loading %s: %s", entry, exc)
-                not_opened.append(entry.name)
-                continue
-            if album.id in new_albums:
-                # A folder copied as a backup. Shortest name first, above, so the
-                # album the user works in stays the original.
-                logger.warning("%s holds a copy of %s", entry, new_folders[album.id])
                 not_opened.append(entry.name)
                 continue
             # Phase 4 self-heal: wipe stale .export.new/ + sweep half-pair
@@ -579,6 +580,17 @@ class AlbumStore(QObject):
         # (ii) + (iii) flip in-memory + write JSON, marker delete inside helper.
         album.unapprove()
         save_album_for_unapprove(folder, album)
+
+
+def _originals_first(entries: Iterable[Path]) -> list[tuple[Path, AlbumIdentity]]:
+    """Order album folders so an original comes before any copy of it: first
+    those named after their album, then the last one changed, then the
+    shortest name ("mix" before "mix (1)")."""
+    found = [(entry, read_identity(entry)) for entry in entries]
+    found.sort(key=lambda pair: (len(pair[0].name), pair[0].name))
+    found.sort(key=lambda pair: pair[1].updated_at, reverse=True)
+    found.sort(key=lambda pair: not pair[1].folder_matches)
+    return found
 
 
 class ReportsCleanupFailed(Exception):

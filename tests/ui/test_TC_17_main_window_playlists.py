@@ -204,7 +204,7 @@ def test_corrupt_file_shows_toast_clean_does_not(
 ) -> None:
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
     toasts: list[str] = []
-    monkeypatch.setattr(Toast, "show_message", lambda self, msg: toasts.append(msg))
+    monkeypatch.setattr(Toast, "show_message", lambda self, msg, _ms=None: toasts.append(msg))
 
     bad = tmp_path / STATE_DIR / PLAYLISTS_FILE
     bad.parent.mkdir(parents=True, exist_ok=True)
@@ -213,6 +213,7 @@ def test_corrupt_file_shows_toast_clean_does_not(
     win = MainWindow(AlbumStore(tmp_path / "Albums"), LibraryWatcher(tracks_dir),
                      AppState(), tmp_path)
     qtbot.addWidget(win)
+    win.show()  # start-up messages wait for the window (TC-10-31)
     assert win._playlist_store.load_failed is True
     assert len(toasts) == 1
 
@@ -223,6 +224,7 @@ def test_corrupt_file_shows_toast_clean_does_not(
     win2 = MainWindow(AlbumStore(clean_root / "Albums"), LibraryWatcher(tracks_dir),
                       AppState(), clean_root)
     qtbot.addWidget(win2)
+    win2.show()
     assert win2._playlist_store.load_failed is False
     assert toasts == []
 
@@ -234,7 +236,7 @@ def test_newer_file_shows_read_only_toast(
 ) -> None:
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
     toasts: list[str] = []
-    monkeypatch.setattr(Toast, "show_message", lambda self, msg: toasts.append(msg))
+    monkeypatch.setattr(Toast, "show_message", lambda self, msg, _ms=None: toasts.append(msg))
 
     newer = tmp_path / STATE_DIR / PLAYLISTS_FILE
     newer.parent.mkdir(parents=True, exist_ok=True)
@@ -243,6 +245,7 @@ def test_newer_file_shows_read_only_toast(
     win = MainWindow(AlbumStore(tmp_path / "Albums"), LibraryWatcher(tracks_dir),
                      AppState(), tmp_path)
     qtbot.addWidget(win)
+    win.show()
     assert win._playlist_store.read_only is True
     assert len(toasts) == 1
     assert "newer Album Builder" in toasts[0]

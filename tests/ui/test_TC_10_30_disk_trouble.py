@@ -170,8 +170,9 @@ def test_song_text_is_never_formatting(main_window) -> None:
                 assert label.textFormat() == Qt.TextFormat.PlainText, (type(card), name)
 
 
-def test_a_copied_album_folder_is_told_at_start(main_window, tmp_path, qtbot, monkeypatch) -> None:
-    # Spec: TC-10-31
+def test_start_messages_wait_for_the_window_and_come_together(main_window, tmp_path, qtbot) -> None:
+    # Spec: TC-10-31. After a start in the mini player the toast once ran out
+    # unseen, and a later message replaced the album names.
     import shutil
 
     from album_builder.persistence.state_io import AppState
@@ -180,13 +181,25 @@ def test_a_copied_album_folder_is_told_at_start(main_window, tmp_path, qtbot, mo
 
     AlbumStore(tmp_path / "Other").create(name="Mix", target_count=2)
     shutil.copytree(tmp_path / "Other" / "mix", tmp_path / "Other" / "mix (1)")
-    toasts: list[str] = []
-    monkeypatch.setattr(MainWindow, "_show_toast", lambda _self, text: toasts.append(text))
+    data = tmp_path / ".album-builder"
+    data.mkdir(exist_ok=True)
+    (data / "playlists.json").write_text("{", encoding="utf-8")
     window = MainWindow(
         AlbumStore(tmp_path / "Other"), main_window._library_watcher, AppState(), tmp_path
     )
     qtbot.addWidget(window)
-    assert any("mix (1)" in text for text in toasts)
+    qtbot.wait(20)
+    assert window._toast.isHidden()
+    window.show()
+    label = window._toast.message_label
+    assert window._toast.isVisible()
+    assert "mix (1)" in label.text() and "playlists.json" in label.text()
+    window._toast.layout().activate()
+    assert label.height() >= label.heightForWidth(label.width())  # nothing cut off
+    window.hide()
+    window._toast.hide()
+    window.show()
+    assert window._toast.isHidden()  # told once
 
 
 def test_pane_widths_survive_a_run_in_the_mini_player(main_window) -> None:

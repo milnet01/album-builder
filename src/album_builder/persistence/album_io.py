@@ -6,6 +6,7 @@ import json
 import logging
 import re
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID
@@ -226,6 +227,29 @@ def _save_repair(folder: Path, album: Album) -> None:
         save_album(folder, album)
     except OSError as exc:
         logger.warning("%s: could not save the repaired album.json: %s", folder, exc)
+
+
+@dataclass(frozen=True)
+class AlbumIdentity:
+    """What tells an album folder from a copy of it."""
+
+    id: UUID | None = None  # None when album.json cannot be read
+    folder_matches: bool = False  # the folder is named after the album
+    updated_at: str = ""  # ISO text in UTC, so it sorts by time
+
+
+def read_identity(folder: Path) -> AlbumIdentity:
+    """Read, and only read: `load_album` repairs what it loads, which must not
+    happen to a backup copy."""
+    try:
+        raw = json.loads((folder / ALBUM_JSON).read_bytes().decode("utf-8"))
+        return AlbumIdentity(
+            UUID(raw["id"]),
+            _UNIQUE_SLUG_SUFFIX.sub("", folder.name) == slugify(raw["name"]),
+            str(raw.get("updated_at", "")),
+        )
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return AlbumIdentity()
 
 
 def load_album(folder: Path) -> Album:
