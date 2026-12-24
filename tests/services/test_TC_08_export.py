@@ -506,3 +506,19 @@ def test_album_folder_missing_aborts(tmp_path):
     nonexistent = tmp_path / "gone"
     with pytest.raises(FileNotFoundError):
         regenerate_album_exports(album, library, nonexistent)
+
+
+# --- TC-08-18: a path a playlist cannot hold ---
+
+
+def test_a_file_name_that_is_not_text_is_skipped(tmp_path):
+    # Spec: TC-08-18. An old Latin-1 name on Linux once closed the app.
+    good = _seed_real_files(tmp_path, 1)[0]
+    odd = tmp_path / f"caf{chr(0xDCE9)}.mp3"
+    library = _FakeLibrary({good: _make_track(good), odd: _make_track(odd, title=odd.name)})
+    folder = tmp_path / "album"
+    folder.mkdir()
+    album = _make_album([odd, good])
+    regenerate_album_exports(album, library, folder)
+    body = (folder / PLAYLIST_FILENAME).read_text(encoding="utf-8")
+    assert str(good) in body and "caf" not in body

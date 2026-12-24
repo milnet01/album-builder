@@ -40,24 +40,25 @@ def read_lrc(audio_path: Path) -> Lyrics | None:
     """Read and parse the sibling LRC.
 
     Returns the parsed `Lyrics` on success, `None` if the LRC file is
-    missing. On parse failure, the malformed file is renamed to
+    missing. On parse failure, or text that is not UTF-8, the file is renamed to
     `<stem>.lrc.bak` (overwriting any existing `.bak`) and `None` is
     returned — the caller treats this as "not yet aligned" and may
     offer to regenerate. Spec 07 TC-07-10.
     """
     lrc = lrc_path_for(audio_path)
     try:
-        text = lrc.read_text(encoding="utf-8")
+        data = lrc.read_bytes()
     except FileNotFoundError:
         return None
     except OSError as exc:
         logger.warning("LRC unreadable at %s: %s", lrc, exc)
         return None
     try:
+        text = data.decode("utf-8")
         # parse_lrc binds track_path so downstream consumers (LyricsTracker,
         # panel) can identify which audio this Lyrics is for (L1-H1).
         return parse_lrc(text, track_path=audio_path)
-    except LRCParseError as exc:
+    except (LRCParseError, UnicodeDecodeError) as exc:
         bak = lrc.with_suffix(".lrc.bak")
         try:
             os.replace(lrc, bak)  # one atomic rename, overwriting any old .bak

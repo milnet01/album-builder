@@ -153,8 +153,14 @@ def _dedup_title(title: str, used_titles: set[str]) -> str:
         i += 1
 
 
-def _has_control_char(path: Path) -> bool:
+def _cannot_be_listed(path: Path) -> bool:
+    """True for a path with a line break or tab, or one that is not real text
+    (an old Linux file name in another encoding)."""
     s = str(path)
+    try:
+        s.encode("utf-8")
+    except UnicodeEncodeError:
+        return True
     return any(c in _PATH_REJECT_CTRL for c in s)
 
 
@@ -179,8 +185,8 @@ def _render_m3u(album: Any, library: Any) -> str:
         track = library.find(track_path)
         if track is None or getattr(track, "is_missing", False):
             continue
-        if _has_control_char(track_path):
-            logger.warning("skipping track with control char in path: %r", track_path)
+        if _cannot_be_listed(track_path):
+            logger.warning("skipping track whose path a playlist cannot hold: %r", track_path)
             continue
         rendered.append((track_path, track))
 
@@ -276,7 +282,7 @@ def is_export_fresh(album: Any, folder: Path, library: Any) -> bool:
         track = library.find(track_path)
         if track is None or getattr(track, "is_missing", False):
             continue
-        if _has_control_char(track_path):
+        if _cannot_be_listed(track_path):
             continue
         expected += 1
     if not _supports_symlinks(folder):
@@ -328,9 +334,9 @@ def _build_staging(
                 )
             log_warnings.append(f"missing track at position {i}: {track_path}")
             continue
-        if _has_control_char(track_path):
+        if _cannot_be_listed(track_path):
             log_warnings.append(
-                f"skipping track with control char in path: {track_path!r}"
+                f"skipping track whose path a playlist cannot hold: {track_path!r}"
             )
             continue
         if not can_symlink:

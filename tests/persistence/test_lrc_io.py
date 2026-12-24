@@ -144,3 +144,13 @@ def test_write_lrc_makes_lrc_fresh(tmp_path):
     lyrics = Lyrics(lines=(LyricLine(time_seconds=0.0, text="x"),))
     write_lrc(audio, lyrics)
     assert is_lrc_fresh(audio) is True
+
+
+def test_a_file_that_is_not_utf8_is_set_aside(tmp_path: Path) -> None:
+    # Spec: TC-07-10. It once closed the app, at every start if the song was resumed.
+    audio = tmp_path / "song.mp3"
+    audio.write_bytes(b"")
+    data = "[00:01.00]caf\xe9\n".encode("cp1252")
+    (tmp_path / "song.lrc").write_bytes(data)
+    assert read_lrc(audio) is None
+    assert (tmp_path / "song.lrc.bak").read_bytes() == data

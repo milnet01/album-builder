@@ -203,6 +203,9 @@ Each *Test:* names the rule its fixture isolates.
 - **INV-16** (TC-26-16) — Restored shuffle and repeat show checked on both transport bars (Spec 18).
   *Test:* `tests/ui/test_TC_26_session_restore.py::test_modes_shown`.
   *Breaks when:* restore sets the queue's modes without emitting `shuffle_changed` / `repeat_changed`.
+- **INV-17** (TC-26-17) — Starting with an empty library, such as an unplugged music drive, keeps the saved queue and position until something new is played.
+  *Test:* `tests/ui/test_TC_10_30_disk_trouble.py::test_starting_without_the_music_keeps_the_saved_queue`.
+  *Breaks when:* a save with no songs in the library writes the empty queue over the saved one.
 
 Trust boundary: `state.json` is a file the user can edit. The defence is TC-26-02's per-field healing plus Spec 10 TC-10-12 / TC-10-13, which this spec keeps. A queue path is only ever matched against the library, never opened directly, so a hand-edited path outside `Tracks/` loads nothing.
 
@@ -260,6 +263,7 @@ Each test is seen failing against the code before its change. TC-26-08 is `INTEG
 | INV-14 (TC-26-14) | `tests/ui/test_TC_26_session_restore.py::test_last_tab` |
 | INV-15 (TC-26-15) | **Partial:** `tests/ui/test_TC_26_session_restore.py::test_maximized` and `::test_maximized_by_compositor`; the offscreen platform does not maximise like a real window manager. KDE checked 2026-11-05 in a private `kwin_wayland --virtual` session driven by KWin scripts: maximise, close, relaunch maximised, un-maximise to the saved size. Windows 10 checked 2026-11-05 the same way, with `WM_SYSCOMMAND` maximise and restore on a CI build of e07ddc6 |
 | INV-16 (TC-26-16) | `tests/ui/test_TC_26_session_restore.py::test_modes_shown` |
+| INV-17 (TC-26-17) | `tests/ui/test_TC_10_30_disk_trouble.py::test_starting_without_the_music_keeps_the_saved_queue` |
 | Trust boundary (§5) | TC-26-02's tests, plus Spec 10's TC-10-12 / TC-10-13 tests |
 
 ## 11. Cross-doc impact

@@ -6,6 +6,7 @@ from __future__ import annotations
 import logging
 import os
 import threading
+from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 from uuid import UUID
@@ -30,6 +31,7 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QMainWindow,
     QMessageBox,
+    QProgressDialog,
     QSplitter,
     QTabWidget,
     QTextEdit,
@@ -67,6 +69,7 @@ from album_builder.services.alignment_service import (
     whisperx_models_cached,
 )
 from album_builder.services.alignment_status import AlignmentStatus, compute_status
+from album_builder.services.copy_songs import CopyResult, CopySongsWorker
 from album_builder.services.duplicates import DuplicateReport, DuplicateWorker
 from album_builder.services.export import ExportFailed, sanitise_title
 from album_builder.services.library_watcher import LibraryWatcher
@@ -376,11 +379,21 @@ class MainWindow(QMainWindow):
         self.setAcceptDrops(True)
         self._add_music_worker: AddMusicWorker | None = None
         self._duplicate_worker: DuplicateWorker | None = None
+        self._copy_worker: CopySongsWorker | None = None
+        self._shut_down = False  # closeEvent has run
+        QApplication.instance().aboutToQuit.connect(self._on_about_to_quit)
+        self._copy_progress: QProgressDialog | None = None
         self._duplicates_dialog: DuplicatesDialog | None = None
 
         # Spec 17 §Startup degradation: a corrupt playlists.json started an
         # empty catalogue without touching the file (it is renamed to
         # .corrupt.bak on the first save). Tell the user via a toast.
+        if store.not_opened:
+            self._show_toast(tr(
+                "These album folders were not opened, because they are damaged or a "
+                "copy of another album: {names}. Their files are still there.",
+                names=", ".join(store.not_opened),
+            ))
         if self._playlist_store.load_failed:
             self._show_toast(tr(
                 "playlists.json was unreadable; started an empty list. "
@@ -418,7 +431,8 @@ class MainWindow(QMainWindow):
         self._state_save_timer = QTimer(self)
         self._state_save_timer.setSingleShot(True)
         self._state_save_timer.setInterval(250)
-        self._state_save_timer.timeout.connect(self._save_state_now)
+        self._state_save_timer.timeout.connect(self._try_save_state)
+        self._state_save_failed = False  # said so already; a song saves every 10 s
 
         # Spec 04 §Undo the last removal: (album id, song path, old position)
         # of the most recent removal, in memory only. The menu action is built
@@ -429,6 +443,7 @@ class MainWindow(QMainWindow):
         # Wire signals
         self.top_bar.switcher.current_album_changed.connect(self._on_current_changed)
         store.album_removed.connect(self._on_album_removed_for_undo)
+        store.save_failed.connect(self._on_save_failed)
         self.top_bar.rename_committed.connect(self._on_rename)
         self.top_bar.target_committed.connect(self._on_target)
         self.top_bar.approve_requested.connect(self._on_approve)
@@ -473,6 +488,7 @@ class MainWindow(QMainWindow):
         # render with titles before the first rescan). tracks_changed also
         # re-resolves "(missing)" markers as the library changes.
         self._playlist_store.changed.connect(self.playlists_pane.set_playlists)
+        self._playlist_store.save_failed.connect(self._on_save_failed)
         self.playlists_pane.set_playlists(self._playlist_store.playlists())
         for pane in self._library_panes:
             self._playlist_store.changed.connect(pane.set_playlists)
@@ -494,6 +510,7 @@ class MainWindow(QMainWindow):
         self.playlists_pane.smart_play_requested.connect(self._on_play_smart_list)
         # Spec 31: smart playlists in the same list; their own signals.
         self.playlists_pane.set_smart_store(self._smart_store)
+        self._smart_store.save_failed.connect(self._on_save_failed)
         self.playlists_pane.create_smart_requested.connect(self._on_new_smart_playlist)
         self.playlists_pane.edit_smart_requested.connect(self._on_edit_smart_playlist)
         self.playlists_pane.rename_smart_committed.connect(self._on_rename_smart_playlist)
@@ -511,6 +528,8 @@ class MainWindow(QMainWindow):
         # The two panes are agnostic of the Player; main_window pushes the
         # (active-path, playing) tuple on every state_changed.
         self._player.state_changed.connect(self._on_player_state_changed_for_rows)
+        self._previewing = False  # the cards show a clicked row, not the loaded song
+        self._player.state_changed.connect(self._show_playing_track)
         self.splitter.splitterMoved.connect(lambda *_: self._state_save_timer.start())
 
         # Spec 20 (Phase G): MPRIS2 D-Bus service + system-tray control surface.
@@ -542,6 +561,11 @@ class MainWindow(QMainWindow):
         # Spec 26 §4.3: restore the listening session, paused. It goes through
         # the controller, so current_changed drives the now-playing cards,
         # lyrics and ReplayGain exactly as auto-advance does.
+        # No songs is most often a music drive that is not plugged in. Keep the
+        # saved queue, also after it is plugged in, until something new is played.
+        self._keep_saved_session = bool(
+            state.playback.entries and not library_watcher.library().tracks
+        )
         self._restore_session(state)
         self._wire_session_saves()
         self.tabs.setCurrentWidget(self._tab_by_name[state.last_tab])
@@ -604,6 +628,13 @@ class MainWindow(QMainWindow):
         )
         file_menu.addAction(
             tr("Export Playlist..."), lambda: self._on_export_playlist(),
+        )
+        file_menu.addSeparator()
+        file_menu.addAction(
+            tr("Copy Album to a Folder..."), lambda: self._on_copy_album(),
+        )
+        file_menu.addAction(
+            tr("Copy Playlist to a Folder..."), lambda: self._on_copy_playlist(),
         )
         file_menu.addSeparator()
         file_menu.addAction(tr("Quit"), lambda: self.close())
@@ -906,6 +937,8 @@ class MainWindow(QMainWindow):
             self._show_toast(tr("Reopen partial: {error}", error=exc))
             QMessageBox.warning(self, tr("Reopen failed"), str(exc))
             return
+        except OSError as exc:
+            QMessageBox.warning(self, tr("Reopen failed"), str(exc))
         self._refresh_panes_after_lifecycle_change(album_id)
 
     def _refresh_panes_after_lifecycle_change(self, album_id: UUID) -> None:
@@ -1102,7 +1135,7 @@ class MainWindow(QMainWindow):
             return
         try:
             album = self._store.create(name=name.strip(), target_count=target)
-        except ValueError as exc:
+        except (ValueError, OSError) as exc:
             QMessageBox.warning(self, tr("Cannot create album"), str(exc))
             return
         self.top_bar.switcher.set_current(album.id)
@@ -1120,7 +1153,11 @@ class MainWindow(QMainWindow):
             ),
         ) != QMessageBox.StandardButton.Yes:
             return
-        self._store.delete(album_id)
+        try:
+            self._store.delete(album_id)
+        except OSError as exc:  # on Windows, a report still open in a viewer
+            QMessageBox.warning(self, tr("Cannot delete album"), str(exc))
+            return
         self.top_bar.switcher.set_current(self._store.current_album_id)
 
     def _on_restore_album(self) -> None:
@@ -1276,6 +1313,92 @@ class MainWindow(QMainWindow):
             ]))
         else:
             self._show_toast(tr("Saved {name}.", name=target.name))
+
+    # --- Copy to a folder (Spec 08) -----------------------------------------
+
+    def _on_copy_album(self) -> None:
+        album = self._current_album()
+        if album is None or not album.track_paths:
+            self._show_toast(tr("This album has no songs to copy."))
+            return
+        self._start_copy(tr("Copy Album to a Folder..."), album.name, album.track_paths)
+
+    def _on_copy_playlist(self) -> None:
+        shown = self.playlists_pane.shown_songs()
+        if shown is None or not shown[1]:
+            self._show_toast(tr("Select a playlist that has songs first, then copy it."))
+            return
+        self._start_copy(tr("Copy Playlist to a Folder..."), *shown)
+
+    def _start_copy(self, title: str, name: str, paths: Iterable[Path]) -> None:
+        """Ask where, then copy the songs there (a USB stick, a phone folder)."""
+        if self._copy_worker is not None:
+            self._show_toast(tr("Still copying songs. Try again when it finishes."))
+            return
+        library = self._library_watcher.library()
+        songs = [(path, library.find(path)) for path in paths]
+        # Where Linux shows a plugged-in stick; elsewhere start at home.
+        sticks = Path("/run/media") / Path.home().name
+        start = sticks if os.path.isdir(sticks) else Path.home()
+        chosen = QFileDialog.getExistingDirectory(self, title, str(start))
+        if not chosen:
+            return
+        progress = QProgressDialog(
+            tr("Copying songs..."), tr("Cancel"), 0, len(songs), self,
+        )
+        progress.setWindowTitle(title)
+        progress.setWindowModality(Qt.WindowModality.WindowModal)
+        progress.setMinimumDuration(0)
+        # The last song ends the bar before the playlist file is written.
+        progress.setAutoReset(False)
+        worker = CopySongsWorker(name, songs, Path(chosen), parent=self)
+        worker.progressed.connect(self._on_copy_progress)
+        worker.done.connect(lambda result: self._on_copy_done(title, result))
+        worker.finished.connect(worker.deleteLater)
+        progress.canceled.connect(worker.requestInterruption)
+        self._copy_worker, self._copy_progress = worker, progress
+        progress.setValue(0)
+        worker.start()
+
+    def _on_copy_progress(self, done: int) -> None:
+        # After Cancel a late count would bring the closed dialog back.
+        if self._copy_progress is not None and not self._copy_progress.wasCanceled():
+            self._copy_progress.setValue(done)
+
+    def _on_copy_done(self, title: str, result: CopyResult) -> None:
+        self._copy_worker = None
+        if self._copy_progress is not None:
+            self._copy_progress.reset()
+            self._copy_progress.deleteLater()
+            self._copy_progress = None
+        try:
+            self._report_copy(title, result)
+        except Exception:
+            logger.exception("copy songs: showing the result failed")
+
+    def _report_copy(self, title: str, result: CopyResult) -> None:
+        if result.leftover is not None:
+            after = tr("Part of the copy is still in {folder}.", folder=result.leftover)
+        else:
+            after = tr("Nothing was left there.")
+        if result.cancelled:
+            self._show_toast(tr("Copying stopped.") + " " + after)
+        elif result.no_room:
+            QMessageBox.warning(self, title, tr(
+                "There is not enough room there for these songs. Nothing was copied."
+            ))
+        elif result.error:
+            QMessageBox.warning(self, title, "\n".join([
+                tr("The songs could not be copied.") + " " + after, "", result.error,
+            ]))
+        else:
+            copied = tr("Songs copied: {count}", count=result.copied)
+            if not result.left_out:
+                self._show_toast(copied + " " + tr("They are in {folder}.", folder=result.folder))
+                return
+            QMessageBox.warning(self, title, "\n".join([
+                copied, "", tr("These could not be copied:"), *_first_lines(list(result.left_out)),
+            ]))
 
     # --- Smart playlists (Spec 31) -----------------------------------------
 
@@ -1563,7 +1686,17 @@ class MainWindow(QMainWindow):
         # Spec 18: fan the previewed track to both surfaces so the Player-tab
         # card/lyrics mirror the preview instead of going stale.
         self._set_track_all(track)
-        self._sync_lyrics_for_track(track)
+        self._sync_lyrics_for_track(track, may_align=False)
+        self._previewing = True
+
+    def _show_playing_track(self, state: PlayerState) -> None:
+        """Play resumes the loaded song, not the row last clicked, so put the
+        loaded song back on screen (Spec 06)."""
+        track = self._controller.current_track()
+        if state == PlayerState.PLAYING and self._previewing and track is not None:
+            self._previewing = False
+            self._set_track_all(track)
+            self._sync_lyrics_for_track(track)
 
     def _on_preview_play(self, path: Path) -> None:
         # Spec 15: preview now flows through the controller, the single
@@ -1586,6 +1719,7 @@ class MainWindow(QMainWindow):
         the old inline preview path that track *which* track plays - now
         signal-driven so auto-advance updates them too. The library play-glyph
         is NOT updated here; it rides Player.state_changed (TC-06-19)."""
+        self._previewing = False
         if track is None:
             # Queue cleared (play_tracks([]) on a non-empty queue). Spec 18:
             # _set_track_all(None) blanks both cards AND both lyrics panels
@@ -1698,7 +1832,7 @@ class MainWindow(QMainWindow):
             return 0.0
         return self._player.position()
 
-    def _sync_lyrics_for_track(self, track: Track) -> None:
+    def _sync_lyrics_for_track(self, track: Track, *, may_align: bool = True) -> None:
         """Spec 07: cache hit → READY + load LRC + tracker takes over;
         cache miss → status from compute_status; auto-align if opt-in.
 
@@ -1726,7 +1860,7 @@ class MainWindow(QMainWindow):
         # on-disk "not yet aligned" (TC-07-20).
         status = self._alignment.live_status(track.path) or status
         self._set_lyrics_status_all(status)
-        if status == AlignmentStatus.NOT_YET_ALIGNED:
+        if status == AlignmentStatus.NOT_YET_ALIGNED and may_align:
             # L8-M5: auto_align_on_play is gated on the
             # alignment.auto_align_on_play setting (default off, Spec 07
             # opt-in). The method name doesn't reveal the conditional so
@@ -1891,7 +2025,7 @@ class MainWindow(QMainWindow):
             return
         self._mini_active = True
         self._state.mini_player.active = True
-        self._save_state_now()
+        self._try_save_state()
         self.hide()
         self._show_mini()
 
@@ -1922,7 +2056,7 @@ class MainWindow(QMainWindow):
         self._state.mini_player.active = False
         self._mini.hide()
         bring_to_front(self)
-        self._save_state_now()
+        self._try_save_state()
 
     def _remember_mini(self, spot: tuple[int, int] | None) -> None:
         """Keep the width and, when the placement answered, the spot."""
@@ -1944,7 +2078,7 @@ class MainWindow(QMainWindow):
     def _on_mini_pin(self, on: bool) -> None:
         self._state.mini_player.on_top = on
         self._placement.apply(self._mini, x=None, y=None, on_top=on)
-        self._save_state_now()
+        self._try_save_state()
 
     def showEvent(self, e) -> None:
         super().showEvent(e)
@@ -2022,7 +2156,16 @@ class MainWindow(QMainWindow):
         super().moveEvent(e)
         self._state_save_timer.start()
 
+    def _on_about_to_quit(self) -> None:
+        """Save and stop everything when the app quits with this window hidden.
+
+        Quit in the tray menu or the desktop's media controls closes only the
+        windows that show, so closeEvent below would not run."""
+        if not self._shut_down:
+            self.close()
+
     def closeEvent(self, e) -> None:
+        self._shut_down = True
         # Spec 30 §4.3: read the mini player's spot while it still shows (KWin
         # lists only shown windows); the next launch reopens it there.
         self._note_mini_closing()
@@ -2049,6 +2192,10 @@ class MainWindow(QMainWindow):
             # The scan only reads, so stop it rather than wait for every song.
             self._duplicate_worker.requestInterruption()
             self._duplicate_worker.wait()
+        if self._copy_worker is not None:
+            # A stopped copy removes what it made, so it leaves no half folder.
+            self._copy_worker.requestInterruption()
+            self._copy_worker.wait()
         # Spec 28 §6: stop an update check or download; it deletes its
         # temporary file.
         self._updates.shutdown()
@@ -2110,6 +2257,26 @@ class MainWindow(QMainWindow):
             )
         super().closeEvent(e)
 
+    def _try_save_state(self) -> None:
+        """_save_state_now for a signal handler: a full or missing drive must
+        not close the app."""
+        try:
+            self._save_state_now()
+        except OSError as exc:
+            logger.warning("could not save state.json: %s", exc)
+            if not self._state_save_failed:
+                self._on_save_failed(str(exc))
+            self._state_save_failed = True
+        else:
+            self._state_save_failed = False
+
+    def _on_save_failed(self, error: str) -> None:
+        self._show_toast(tr(
+            "Your last changes could not be saved: {error}. "
+            "The app will try again after your next change and when you close it.",
+            error=error,
+        ))
+
     def _save_state_now(self, position: float | None = None) -> None:
         """Write state.json. `position` is the listening position when the
         caller read it already (quit reads it before stopping the player)."""
@@ -2119,7 +2286,8 @@ class MainWindow(QMainWindow):
         # at restore time. We normalise to a fixed small total so
         # state.json doesn't grow with display DPI - the absolute values
         # would otherwise drift between screens.
-        pixels = self.splitter.sizes()
+        # Not shown yet (a mini-player start): its sizes are still to be restored.
+        pixels = self._restore_splitter_sizes or self.splitter.sizes()
         ratios = _hamilton_ratios(pixels, SPLITTER_RATIO_TOTAL)
         # Spec 26: a maximised window keeps the size it returns to when
         # un-maximised, not the full-screen size.
@@ -2137,10 +2305,14 @@ class MainWindow(QMainWindow):
             splitter_sizes=ratios,
             maximized=maximized,
         )
-        self._state.playback = self._controller.snapshot()
-        self._state.position_seconds = (
-            self._session_position() if position is None else position
-        )
+        playback = self._controller.snapshot()
+        if playback.entries:
+            self._keep_saved_session = False
+        if not self._keep_saved_session:
+            self._state.playback = playback
+            self._state.position_seconds = (
+                self._session_position() if position is None else position
+            )
         current_tab = self.tabs.currentWidget()
         self._state.last_tab = next(
             name for name, w in self._tab_by_name.items() if w is current_tab

@@ -119,6 +119,8 @@ Each clause is a testable assertion. Tests must reference its TC ID via a `# Spe
   track-count − and +, the toast close) leave room for their glyph: the style's
   content area is at least the glyph's width. The base button padding had left
   them none (MUSI-0366).
+- **TC-06-28** — After a row-body click while stopped, Play puts the loaded song back on the now-playing cards and lyrics panels.
+- **TC-06-29** — The now-playing cards and mini player show song tags as plain text.
 
 (Visual-regression and "real audio" smoke tests stay out of the test contract — they're manual.)
 

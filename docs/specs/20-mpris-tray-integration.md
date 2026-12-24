@@ -494,7 +494,7 @@ table is unchanged; the OS owns the hardware keys once an MPRIS service is prese
 | Track cleared (`current_changed(None)`) | `Metadata` becomes an empty map `{}`; `CanPlay`/`CanPause`/`CanSeek` go false; art temp file removed. |
 | `Volume` set > 1.0 or < 0.0 from a client | Mapped to `round(v*100)` then `Player.set_volume` clamps to `[0,100]` (Spec 06/18); the guard drops a no-op change. |
 | Muting in-app | `Volume` is unchanged (MPRIS has no mute); the app's mute is independent and not surfaced. |
-| App quit (window close or MPRIS `Quit`) | `closeEvent` unregisters the service, drops the bus name, removes the temp file, hides the tray icon. |
+| App quit (window close, tray Quit or MPRIS `Quit`, window hidden or not) | `closeEvent` unregisters the service, drops the bus name, removes the temp file, hides the tray icon. |
 
 ## Cross-spec amendments
 
@@ -649,6 +649,9 @@ gate warns and the test skips. The audio and lyrics tiers in `test_player.py` an
   `closeEvent` unregisters MPRIS before `Player.stop()`, so the STOPPED announcement
   hits the `available=False` guard. The send spy records zero messages, and the player
   still ends STOPPED. Guards the MUSI-0367 shutdown hang.
+- **TC-20-18** — Quit while the main window is hidden (to the tray) saves and stops as a
+  normal close does, once: Qt closes only visible windows, so `MainWindow` closes itself
+  on `aboutToQuit`.
 
 ## Out of scope
 

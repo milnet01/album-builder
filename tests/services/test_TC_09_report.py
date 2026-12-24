@@ -594,3 +594,38 @@ def test_TC_09_report_skips_missing_tracks(tmp_path):
     html = render_html(_make_album(paths), library)
     assert "Here" in html
     assert "Gone" not in html
+
+
+# ---- TC-09-33: text from song files is never markup -------------------------
+
+
+def _report_html(title: str, **fields) -> str:
+    path = Path("/music/a.mp3")
+    track = _make_track(path, title=title, **fields)
+    return render_html(_make_album([path]), _FakeLibrary({path: track}))
+
+
+def test_tags_and_lyrics_are_shown_as_typed() -> None:
+    # Spec: TC-09-33
+    html = _report_html("<b>x</b> & y", comment="<script>1</script>", lyrics_text="<Chorus>")
+    assert "&lt;b&gt;x&lt;/b&gt; &amp; y" in html
+    assert "<script>1" not in html and "&lt;Chorus&gt;" in html
+    assert "&amp;lt;" not in html  # escaped once, not twice
+
+
+def test_a_pdf_never_takes_in_a_file_from_the_computer(tmp_path) -> None:
+    # Spec: TC-09-33. A <link rel=attachment> once put any file in the PDF.
+    from weasyprint import HTML
+
+    secret = tmp_path / "secret.txt"
+    secret.write_text("PRIVATE-MARKER", encoding="utf-8")
+    real_write = HTML.write_pdf
+    link = f'<link rel="attachment" href="{secret.as_uri()}">'
+    with patch.object(HTML, "write_pdf", lambda self: real_write(self, uncompressed_pdf=True)):
+        assert b"PRIVATE-MARKER" not in render_pdf_from_html(f"<p>Song{link}</p>")
+        assert b"PRIVATE-MARKER" not in render_pdf_from_html(_report_html(f"Song{link}"))
+
+
+def test_a_name_that_is_not_text_does_not_stop_the_report() -> None:
+    # Spec: TC-09-33
+    _report_html(f"caf{chr(0xDCE9)}").encode("utf-8")

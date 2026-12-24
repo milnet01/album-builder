@@ -8,6 +8,7 @@ two separate playback-state enums or the millisecond unit.
 from __future__ import annotations
 
 import logging
+import os
 import time
 from enum import Enum, auto
 from pathlib import Path
@@ -418,7 +419,8 @@ class Player(QObject):
         logger.warning("Player error: %s (%s)", msg, error)
         # Qt's message for a missing file ("Could not open file") names no
         # path; Spec 06 §Errors promises one that does. MUSI-0397.
-        if self._source is not None and not self._source.exists():
+        # os.path, not Path.exists: that raises when a network drive has dropped.
+        if self._source is not None and not os.path.exists(self._source):
             msg = tr("Track file not found: {path}", path=str(self._source))
         self._emit_error(error, msg)
         if self._state != prior:

@@ -90,3 +90,9 @@ def test_workflows_ship_and_sign_the_installer() -> None:
     sign_steps = yaml.safe_load(SIGN_YML.read_text())["jobs"]["sign"]["steps"]
     wait = next(s["run"] for s in sign_steps if "want=(" in s.get("run", ""))
     assert '"AlbumBuilder-$v-windows-x64-setup.exe"' in wait
+
+
+# Spec: TC-24-05 - [InstallDelete] removes the old libraries first, so a Cancel
+# during the copy would leave no working app.
+def test_the_copy_cannot_be_cancelled() -> None:
+    assert _setup_keys()["AllowCancelDuringInstall"] == "no"

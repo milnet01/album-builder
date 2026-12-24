@@ -28,9 +28,10 @@ from pathlib import Path
 from PyQt6.QtCore import QLibraryInfo, QLocale, QProcess, QSharedMemory, Qt, QTranslator
 from PyQt6.QtGui import QIcon
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
-from PyQt6.QtWidgets import QApplication, QMainWindow, QWidget
+from PyQt6.QtWidgets import QApplication, QMainWindow, QMessageBox, QWidget
 
 from album_builder import i18n
+from album_builder.i18n import tr
 from album_builder.persistence import settings
 from album_builder.persistence.state_io import load_state
 from album_builder.services import updater
@@ -87,6 +88,9 @@ def run() -> int:
         signal_raise_existing_instance()
         return 0
 
+    if not _albums_folder_ready(settings.read_albums_folder()):
+        lock.detach()
+        return 0
     tracks_dir = _resolve_tracks_dir()
     project_root = _resolve_project_root()
     state = load_state(project_root)
@@ -116,6 +120,46 @@ def run() -> int:
         if not started:
             print(f"album-builder: could not start {launch.program}", file=sys.stderr)
     return rc
+
+
+def _albums_folder_ready(folder: Path | None) -> bool:
+    """False when the user chose to quit because `folder` is not there.
+
+    AlbumStore makes a missing folder. With its drive unplugged that would
+    start a second, empty library, or fail before any window shows."""
+    while folder is not None and not os.path.isdir(folder):
+        answer = _ask_about_missing_albums(folder)
+        if answer == "quit":
+            return False
+        if answer == "create":
+            try:
+                folder.mkdir(parents=True, exist_ok=True)
+            except OSError as exc:
+                QMessageBox.warning(
+                    None, "Album Builder",
+                    tr("The folder could not be made: {error}", error=exc),
+                )
+    return True
+
+
+def _ask_about_missing_albums(folder: Path) -> str:
+    """"retry", "create" or "quit"."""
+    box = QMessageBox(
+        QMessageBox.Icon.Warning, "Album Builder",
+        tr(
+            "Your albums folder was not found:\n{folder}\n\nIf it is on a drive that is "
+            "not plugged in, plug it in and try again.",
+            folder=folder,
+        ),
+    )
+    box.setTextFormat(Qt.TextFormat.PlainText)
+    retry = box.addButton(tr("Try again"), QMessageBox.ButtonRole.AcceptRole)
+    create = box.addButton(tr("Start with an empty folder"), QMessageBox.ButtonRole.ActionRole)
+    leave = box.addButton(tr("Quit"), QMessageBox.ButtonRole.RejectRole)
+    box.setDefaultButton(retry)
+    box.setEscapeButton(leave)
+    box.exec()
+    return {retry: "retry", create: "create"}.get(box.clickedButton(), "quit")
 
 
 def setup_language(app: QApplication, setting: str, *, system_code: str) -> str:

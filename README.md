@@ -47,7 +47,8 @@ See [`CHANGELOG.md`](CHANGELOG.md) for what changed in each release.
   on an approved album, so you don't use one twice by accident.
 - **Plays music.** A separate player tab plays your whole library, with
   a play queue, shuffle, repeat and saved playlists, which you can swap
-  with other players as M3U, XSPF or PLS files. Close the app and
+  with other players as M3U, XSPF or PLS files. Copy any album or
+  playlist to a USB stick to take it with you. Close the app and
   open it again, and it picks up where you left off: the same song at
   the same spot, the same queue, waiting for you to press play.
 - **Knows your favourites.** Mark songs you love with a heart. The player

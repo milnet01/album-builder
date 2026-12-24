@@ -17,6 +17,7 @@ from PyQt6.QtCore import QObject, pyqtSignal
 from album_builder.domain.album import Album, validate_name
 from album_builder.domain.slug import slugify, unique_slug
 from album_builder.persistence.album_io import (
+    ALBUM_JSON,
     AlbumDirCorrupt,
     load_album,
     save_album,
@@ -118,6 +119,7 @@ class AlbumStore(QObject):
     album_removed = pyqtSignal(object)          # UUID
     album_renamed = pyqtSignal(object)          # Album
     current_album_changed = pyqtSignal(object)  # UUID | None
+    save_failed = pyqtSignal(str)              # error text; the edit is still pending
 
     def __init__(self, albums_dir: Path, *, parent: QObject | None = None):
         super().__init__(parent)
@@ -126,7 +128,10 @@ class AlbumStore(QObject):
         self._albums: dict[UUID, Album] = {}
         self._folders: dict[UUID, Path] = {}
         self._current_id: UUID | None = None
+        # Album folders the last rescan left out: damaged, or a copy of another.
+        self.not_opened: tuple[str, ...] = ()
         self._writer = DebouncedWriter(parent=self)
+        self._writer.failed.connect(self.save_failed)
         # Spec 08 §`_commit_export` drift-detection: albums flagged
         # `needs_regen` get a fresh export pass on the next mutation.
         # Set in `rescan()` self-heal when staging was wiped or symlink
@@ -188,8 +193,12 @@ class AlbumStore(QObject):
         """
         new_albums: dict[UUID, Album] = {}
         new_folders: dict[UUID, Path] = {}
+        not_opened: list[str] = []
         try:
-            entries = sorted(self._albums_dir.iterdir() if self._albums_dir.exists() else [])
+            entries = sorted(
+                self._albums_dir.iterdir() if self._albums_dir.exists() else [],
+                key=lambda entry: (len(entry.name), entry.name),
+            )
         except OSError as exc:
             # PermissionError / OSError on iterdir leaves the store untouched
             # rather than blanked. The caller can retry once the underlying
@@ -209,11 +218,20 @@ class AlbumStore(QObject):
                 album = load_album(entry)
             except AlbumDirCorrupt as exc:
                 logger.warning("skipping corrupt album dir %s: %s", entry, exc)
+                if (entry / ALBUM_JSON).exists():  # else just some other folder
+                    not_opened.append(entry.name)
                 continue
             except Exception as exc:
                 # Defensive: any unexpected exception (e.g. a future
                 # _deserialize bug) shouldn't abort the whole rescan.
                 logger.exception("unexpected error loading %s: %s", entry, exc)
+                not_opened.append(entry.name)
+                continue
+            if album.id in new_albums:
+                # A folder copied as a backup. Shortest name first, above, so the
+                # album the user works in stays the original.
+                logger.warning("%s holds a copy of %s", entry, new_folders[album.id])
+                not_opened.append(entry.name)
                 continue
             # Phase 4 self-heal: wipe stale .export.new/ + sweep half-pair
             # reports/ entries + flag drift for next-mutation regen. Each
@@ -248,6 +266,7 @@ class AlbumStore(QObject):
         # the prior state intact.
         self._albums = new_albums
         self._folders = new_folders
+        self.not_opened = tuple(not_opened)
 
     def list(self) -> list[Album]:
         # Spec 00 §Sort order: case-insensitive, locale-aware. casefold() is
@@ -341,13 +360,17 @@ class AlbumStore(QObject):
 
         # Disk op (the failure-prone step). EBUSY/EACCES/EXDEV here leaves
         # in-memory and on-disk state intact — caller can retry. L5-H1.
-        if new_folder != old_folder:
-            old_folder.rename(new_folder)
-            self._folders[album_id] = new_folder
+        try:
+            if new_folder != old_folder:
+                old_folder.rename(new_folder)
+                self._folders[album_id] = new_folder
 
-        # Disk consistent — now safe to mutate domain state and persist.
-        album.rename(trimmed)
-        save_album(new_folder, album)
+            # Disk consistent — now safe to mutate domain state and persist.
+            album.rename(trimmed)
+            save_album(new_folder, album)
+        except OSError:
+            self.schedule_save(album_id)  # keep the edits whose save was cancelled
+            raise
         self.album_renamed.emit(album)
 
     def delete(self, album_id: UUID) -> None:
@@ -363,18 +386,22 @@ class AlbumStore(QObject):
         # because the parent no longer exists). L5-M3.
         self._writer.cancel(album_id)
 
-        if folder is not None and folder.exists():
-            trash = self._albums_dir / TRASH_DIRNAME
-            trash.mkdir(exist_ok=True)
-            # L5-M1: cross-FS check on first lazy `.trash` creation.
-            self._check_trash_same_filesystem()
-            # Microsecond precision (UTC, matching the rest of the codebase)
-            # so two rapid deletes of albums sharing a folder name (delete -
-            # recreate - delete cycle) don't land on the same trash path
-            # and cause shutil.move to silently nest the second inside the
-            # first.
-            stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
-            shutil.move(str(folder), str(trash / f"{folder.name}-{stamp}"))
+        try:
+            if folder is not None and folder.exists():
+                trash = self._albums_dir / TRASH_DIRNAME
+                trash.mkdir(exist_ok=True)
+                # L5-M1: cross-FS check on first lazy `.trash` creation.
+                self._check_trash_same_filesystem()
+                # Microsecond precision (UTC, matching the rest of the codebase)
+                # so two rapid deletes of albums sharing a folder name (delete -
+                # recreate - delete cycle) don't land on the same trash path
+                # and cause shutil.move to silently nest the second inside the
+                # first.
+                stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
+                shutil.move(str(folder), str(trash / f"{folder.name}-{stamp}"))
+        except OSError:
+            self.schedule_save(album_id)  # keep the edits whose save was cancelled
+            raise
 
         # Compute the post-delete state in full BEFORE emitting any signal.
         # Without this, a slot connected to album_removed that raises (Qt

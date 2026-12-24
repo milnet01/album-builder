@@ -63,6 +63,9 @@ class MiniPlayer(QWidget):
         self.cover_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.title_label = QLabel(objectName="MiniTitle")
         self.artist_label = QLabel(objectName="MiniArtist")
+        # Tags come from song files; a tag with markup in it is not formatting.
+        for label in (self.title_label, self.artist_label):
+            label.setTextFormat(Qt.TextFormat.PlainText)
         for label in (self.title_label, self.artist_label):
             # Ignored, so a long title never widens the window past its size.
             label.setSizePolicy(label.sizePolicy().Policy.Ignored,

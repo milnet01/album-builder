@@ -212,6 +212,21 @@ Per the user's requirement of "robust disk reading checks and balances":
 - `playlist.m3u8` is parsed back after writing as a sanity check (must round-trip).
 - A summary of warnings (skipped tracks, sanitised renames) is shown as a non-blocking toast and written to `Albums/<slug>/.export-log` (rotated, last 10 runs).
 
+## Copy to a folder
+
+`services/copy_songs.py`, reached from File > Copy Album to a Folder and File > Copy
+Playlist to a Folder (MUSI-0423), copies songs to a USB stick or phone folder.
+
+- **What it makes:** a new folder named after the album or playlist, holding the songs as
+  `NN - Title.ext` in play order and a `playlist.m3u8` naming them without a path. The
+  song files are only read. A folder already there is never written to; the new one
+  becomes "Name (2)".
+- **All or nothing.** The copy checks the free room first. If it is stopped, fails, or the
+  app closes, it deletes the files it made, or says where they are when it cannot
+  (an unplugged stick). A song that cannot be read is left out and named instead.
+- **Any list can be copied:** a saved, smart or automatic playlist, or an album in any
+  state. A phone that shows up only as an MTP device is out of scope.
+
 ## Errors & edge cases
 
 | Condition | Behavior |
@@ -253,15 +268,19 @@ Each clause is a testable assertion. Tests must reference its TC ID via a `# Spe
 - **TC-08-15** — After staging-folder symlink creation, each link is opened and at least 64 bytes are read; a zero-length target produces a warning entry in `.export-log` (no abort). A symlink whose target raises `FileNotFoundError` on open is treated as missing per the `strict` mode rule.
 - **TC-08-16** — Each export pass appends a warning summary to `Albums/<slug>/.export-log`; after the 11th run, only the last 10 entries remain (rotation). The log file itself is excluded from the symlink wipe (it's a regular file in the album folder).
 - **TC-08-17** — Re-export over a folder containing dangling symlinks (source file moved out of `Tracks/`) does not raise in `strict=False`; the staging pass simply omits the dangling entries; surviving M3U omits the missing tracks.
-- **TC-08-18** — Track absolute path containing `\n` / `\r` / `\t` is rejected at export time with a toast; the entry is skipped; rest of the album exports normally.
+- **TC-08-18** — Track absolute path containing `\n` / `\r` / `\t`, or one that is not valid UTF-8, is rejected at export time with a toast; the entry is skipped; rest of the album exports normally.
 - **TC-08-19** — Drift-detection invariant: `AlbumStore.rescan()` (via `_symlink_count_matches`) compares `count(p for p in folder.iterdir() if p.is_symlink())` against an expected count of `len(album.track_paths)` on a symlink-capable filesystem and `0` on one without symlink support (`_supports_symlinks(folder)`, Spec 22 INV-22-3) — so a playlist-only album reads fresh, not drifted. A mismatch flags the album `needs_regen` and a regeneration converges the state on next mutation. The base is library-free and over-counts missing tracks by design (never under-flags).
 - **TC-08-20** — `playlist.cue` names each numbered symlink in album order, with its file type, title and artist; a double quote or line break in a title does not break the sheet.
 - **TC-08-21** — Without symlink support `playlist.cue` names the songs' absolute paths; songs by different artists give no album `PERFORMER` line; a double quote in a path gives no sheet.
 - **TC-08-22** — A 99-song album has a `playlist.cue`. An empty album or one of 100 songs has none, and an older one is removed.
+- **TC-08-23** — `copy_songs` writes byte-identical songs, numbered in order, with a playlist that names them without a path, into a new folder with a name a USB stick accepts. A folder of that name already there is unchanged.
+- **TC-08-24** — A song that cannot be read is left out and returned by name; when none can be read, no folder is left.
+- **TC-08-25** — A stopped copy, a write error, too little room or a destination that is gone leaves nothing behind, and the result says which it was. Files that cannot be removed are reported.
+- **TC-08-26** — The File menu copies the selected playlist and the open album; no selection, an empty album or Cancel copies nothing; each kind of failure is told; closing the window stops a running copy.
 
 ## Out of scope (v1)
 
-- Hard-copy export (full file copies into the album folder for distribution). Symlinks are the v1 contract.
+- Full file copies inside the album folder itself. Symlinks are the v1 contract; § Copy to a folder copies elsewhere.
 - Custom filename templates (e.g., `{artist} - {title}` instead of `NN - {title}`).
 - Per-album subfolder structure (e.g., disc 1 / disc 2).
 - DDP images for a pressing plant.

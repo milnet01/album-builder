@@ -132,3 +132,39 @@ def test_callback_exception_logged_and_suppressed(app, qtbot, caplog) -> None:
     assert calls == ["survivor"]
     # And the failure was logged via DebouncedWriter's logger.exception:
     assert any("DebouncedWriter callback failed" in rec.message for rec in caplog.records)
+
+
+# Spec: TC-10-28 - a failed write is told, and tried again on quit.
+def test_a_failed_write_is_kept_for_flush_all(app, qtbot) -> None:
+    calls: list[int] = []
+    errors: list[str] = []
+    w = DebouncedWriter(idle_ms=20)
+    w.failed.connect(errors.append)
+
+    def full_once() -> None:
+        calls.append(1)
+        if len(calls) == 1:
+            raise OSError("disk full")
+
+    w.schedule("k", full_once)
+    qtbot.waitUntil(lambda: calls == [1], timeout=2000)
+    assert errors == ["disk full"]
+    w.flush_all()
+    w.flush_all()
+    assert calls == [1, 1]
+
+
+# Spec: TC-10-28 - deleting the thing it would write still drops it.
+def test_cancel_drops_a_failed_write(app, qtbot) -> None:
+    calls: list[int] = []
+
+    def full() -> None:
+        calls.append(1)
+        raise OSError("disk full")
+
+    w = DebouncedWriter(idle_ms=20)
+    w.schedule("k", full)
+    qtbot.waitUntil(lambda: calls == [1], timeout=2000)
+    w.cancel("k")
+    w.flush_all()
+    assert calls == [1]

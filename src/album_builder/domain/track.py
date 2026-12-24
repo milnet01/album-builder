@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import logging
 import re
 import struct
 from dataclasses import dataclass
@@ -15,6 +16,8 @@ from mutagen.asf import ASFTags
 from mutagen.flac import Picture
 from mutagen.id3 import APIC, COMM, ID3, TCON, USLT
 from mutagen.mp4 import MP4Cover, MP4Tags
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -54,7 +57,10 @@ class Track:
 
         stat = path.stat()
         size = stat.st_size
-        modified = datetime.fromtimestamp(stat.st_mtime, UTC)
+        try:
+            modified = datetime.fromtimestamp(stat.st_mtime, UTC)
+        except (OSError, OverflowError, ValueError):
+            modified = None  # Windows refuses a date before 1970
         mf = _open_tags(MutagenFile, path)
         # `mf` is dict-like: bool() counts TAGS, so a tagless file is falsy while
         # still carrying a perfectly good stream length (MUSI-0360).
@@ -149,8 +155,19 @@ def _open_tags(opener, path: Path):
         underlying = exc.__context__
         if underlying is None and exc.args and isinstance(exc.args[0], OSError):
             underlying = exc.args[0]
-        if isinstance(underlying, OSError):
+        # mutagen raises a bare OSError, with no error number, for a file that
+        # ends too soon: that is a damaged file, not a drive in trouble.
+        if isinstance(underlying, OSError) and underlying.errno is not None:
             raise underlying from exc
+        return None
+    except OSError as exc:
+        if exc.errno is not None:
+            raise
+        return None
+    except Exception as exc:
+        # Some damaged Ogg and WMA files reach mutagen's own bugs (IndexError,
+        # KeyError, ValueError). One such song must not hide all the others.
+        logger.warning("%s: damaged tags: %r", path, exc)
         return None
 
 
@@ -270,6 +287,8 @@ def _container_cover(mf, tags) -> tuple[bytes | None, str | None]:
 def _parse_asf_picture(data: bytes) -> tuple[bytes, str] | None:
     """Decode a WM/Picture payload: a type byte, the image length as uint32 LE,
     NUL-terminated UTF-16LE mime and description, then the image bytes."""
+    if not isinstance(data, bytes):
+        return None  # a damaged or odd file can hold the picture as text
     try:
         (size,) = struct.unpack_from("<I", data, 1)
         mime, pos = _utf16z(data, 5)
@@ -410,6 +429,8 @@ def _parse_gain_db(values) -> float | None:
     try:
         first = values[0]
         text = bytes(first).decode("utf-8") if isinstance(first, bytes) else str(first)
-        return float(text.split()[0])
+        gain = float(text.split()[0])
     except (ValueError, IndexError):
         return None
+    # Real gains are a few dB; a wild one is damage, and overflows when applied.
+    return gain if abs(gain) <= 60 else None

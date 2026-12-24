@@ -224,6 +224,9 @@ The domain and services tests inject a fetcher, a clock and a test key pair; non
 - **INV-14** (TC-28-14) — A `WINDOWS_MSI` copy offers a release only when the signed `SHA256SUMS` lists that release's `.msi`, and its offer downloads, writes and starts nothing: the first button opens the release page.
   *Test:* `tests/services/test_TC_28_updater.py::test_msi_check_wants_the_msi` — a release whose signed `SHA256SUMS` lists the `.msi` is on offer for `WINDOWS_MSI`; one listing only the setup `.exe` is not ready. And `tests/ui/test_TC_28_update_dialog.py::test_msi_offer_opens_release_page` — the first button reads Open download page; choosing it opens the release page through a recorded `QDesktopServices.openUrl`, and the transport records no asset request.
   *Breaks when:* `WINDOWS_MSI` falls through to another kind's install path, or the check asks for the setup `.exe`'s entry.
+- **INV-15** (TC-28-15) — A download that ends or is cancelled while its progress is being shown neither raises nor brings the closed dialog back.
+  *Test:* `tests/ui/test_TC_28_update_dialog.py::test_a_download_ending_during_a_progress_update`.
+  *Breaks when:* `_on_progress` uses `self._progress` again after `setValue`, which handles waiting events.
 
 ## 6. Failure modes
 
@@ -240,7 +243,7 @@ The domain and services tests inject a fetcher, a clock and a test key pair; non
 | `TRUSTED_KEYS` empty (before the key exists) | Every release fails INV-5, so nothing is offered. Safe by default. |
 | Disk full during download | Write fails; temporary file deleted; old copy untouched; message names the folder. |
 | AppImage folder not writable (e.g. `/opt`) | Said before downloading; offers the release page. |
-| Windows: the installer fails or is cancelled | The installer's own rollback keeps the old install; the next start finds the newer installer in `updates\` and shows the could-not-finish message once. |
+| Windows: the installer fails | Cancel is off while it copies. A failure part-way through the copy can leave the app needing a fresh install, as the old libraries are removed first; otherwise the next start finds the newer installer in `updates\` and shows the could-not-finish message once. |
 | App closed during a check or download | `closeEvent` requests interruption and waits, as it does for `_duplicate_worker`; the worker honours `isInterruptionRequested` and deletes its temporary file. |
 | User replaces the AppImage by hand while it runs | `os.replace` acts on whatever is at the path; the new hash was verified, so the result is the signed release. |
 

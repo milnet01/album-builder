@@ -71,10 +71,11 @@ class LibraryWatcher(QObject):
         inotify event-loss window: events that fire between the remove
         and the add are dropped on the floor."""
         desired: list[str] = []
-        if self._folder.exists():
+        # os.path, not Path.exists: that raises when a network drive has dropped.
+        if os.path.exists(self._folder):
             desired.append(str(self._folder))
         parent = self._folder.parent
-        if parent.exists() and parent != self._folder:
+        if os.path.exists(parent) and parent != self._folder:
             desired.append(str(parent))
 
         current = set(self._watcher.directories())
