@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from PyQt6.QtWidgets import QPushButton
 
 from album_builder.services.copy_songs import CopyResult
 
@@ -129,7 +130,8 @@ def test_cancel_stops_and_the_dialog_stays_closed(
     _playlist(main_window, _songs(main_window)[:1] * 200)
     _trigger(main_window, "Copy Playlist to a Folder...")
     progress = main_window._copy_progress
-    progress.cancel()
+    # The button, as a user would: QProgressDialog.cancel() sends no `canceled`.
+    progress.findChild(QPushButton).click()
     main_window._on_copy_progress(3)
     assert not progress.isVisible()
     _wait(main_window, qtbot)
