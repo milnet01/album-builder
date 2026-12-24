@@ -813,11 +813,16 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   Source: review-2026-12-23 three lanes.
   Priority: 1.
 
-- 📋 [MUSI-0436] **A failed Windows update part-way through can leave no working app.**
+- ✅ [MUSI-0436] **A failed Windows update part-way through can leave no working app.**
   Read from the code on 2026-12-23, not yet proven.
   album-builder.iss deletes _internal before it copies. Cancel is already
   turned off there. Rename the folder aside and delete it only after the
   copy succeeds. Prove it on wintest with a forced failure.
+  Shipped 2026-12-24 on main. Setup sets the old libraries and program aside
+  and puts them back on failure. Proven on Windows with a stand-in bundle:
+  after a forced failure the old script left no _internal, the new one the
+  whole old version. Spec 24 INV-24-16.
+  The real app's update was not run; the next release does that.
   **Layman:** If an update breaks off half-way on Windows, the old version should still open.
   Kind: review-fix.
   Source: review-2026-12-23 three lanes.

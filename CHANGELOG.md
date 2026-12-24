@@ -34,6 +34,10 @@ Releases before 0.8.0 are recorded in `ROADMAP.md`.
 
 ### Fixed
 
+- **A Windows update that fails part-way no longer breaks the app.** (MUSI-0436)
+  The old version is kept until the new one is fully in place, and comes
+  back if anything goes wrong.
+
 - **A backup copy of an album folder no longer takes over from the original.** (MUSI-0437)
   The app keeps using the original, and tells you at start which folder it
   left out.
