@@ -609,6 +609,12 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   HOFA CD-Burn & DDP: "The predefined maximum length of the vinyl
   record is checked automatically." The target counter already counts
   songs; this adds time. Sides show in the report.
+  2026-12-24: built on branch lyric-timing-editor, not released: total
+  length, CD fit, and the most even vinyl split (Spec 05 TC-05-17).
+  Not built: choosing where side B starts, and sides in the report; both
+  need something new saved in the album file.
+  Waiting-on: user (do you want to choose the sides yourself?, 2026-12-24).
+  Recommended: no, unless you plan to press a record.
   **Layman:** Warns when the album is too long for a CD, or a vinyl side is too long, and lets you split songs into side A and side B.
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.
@@ -616,6 +622,9 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
 - 📋 [MUSI-0417] **Lyric timing editor: tap to time a line, shift all lines.**
   LRC editors (subtitletools.com): "set timestamp of current line",
   "Shift timing of every lyric". Writes the .lrc through lrc_io.
+  2026-12-24: built on branch lyric-timing-editor (Spec 07 TC-07-21 to
+  TC-07-24). It merges to main after 1.4.0 is decided, or sooner if the
+  user wants it in 1.4.0.
   **Layman:** Fix the automatic lyric timing by hand: tap a key as each line starts, or move every line earlier or later at once.
   Kind: feature.
   Source: user-request-2026-12-22 similar-apps survey.
