@@ -791,12 +791,14 @@ Ideas not yet filed as items (carried from the old Future / deferred list):
   Kind: fix.
   Source: session-2026-12-23 MUSI-0430 check.
 
-- 📋 [MUSI-0433] **Release 1.4.0.**
+- ✅ [MUSI-0433] **Release 1.4.0.**
   Waiting-on: user (publish 1.4.0 now?, 2026-12-23).
   Recommended: yes, once the report security fix is on main and GitHub
   CI is green. It has new features
   (stop after this song, CUE sheet, playlist files) and the AppImage fixes MUSI-0430 to
   MUSI-0432, so 1.4.0 rather than 1.3.2. Run cut-release.
+  Resolved (2026-12-24): v1.4.0 published on GitHub after the user's yes
+  (2026-12-24), with all seven files, and sent to openSUSE's build service.
   **Layman:** Publish the finished changes so people can download them.
   Kind: release.
   Source: in-session-2026-12-23.
