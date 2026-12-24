@@ -1,6 +1,6 @@
 # 05 — Track Ordering (Drag-to-Reorder)
 
-**Status:** Implemented (Phase 2; drag feedback MUSI-0361) · **Last updated:** 2026-09-25 · **Depends on:** 00, 02, 04, 10, 11
+**Status:** Implemented (Phase 2; drag feedback MUSI-0361; album length MUSI-0416) · **Last updated:** 2026-12-24 · **Depends on:** 00, 02, 04, 10, 11
 
 > **Cold-eyes loop log (2026-09-21, `review-contract`, run L-20260921-05):** 2 loops,
 > 3 cold lanes each, all briefed cold (no prior-loop findings shared), against a context
@@ -37,6 +37,7 @@ Allow the user to set the order of tracks within an album. The order matters —
 - Dropping outside the list (anywhere outside the middle pane) cancels the drag — the row returns to its original position.
 - Selecting a new track in the library appends it to the **end** of the current album order.
 - Deselecting a track removes it; the remaining tracks close the gap; numbering re-indexes.
+- A button under the list shows the album's total length, and says so when that is too long for a CD. A click tells whether the album fits a CD, and how it splits most evenly over the two sides of a 12-inch record without changing the order. Nothing is stored in the album.
 - For approved albums, drag handles are **hidden** and the rows show numbers only — no reorder allowed.
 
 ## Inputs
@@ -113,9 +114,11 @@ in `tests/`, so they are unverified by the suite whatever it reports.
 - **TC-05-16** — Each album-order row's text is painted once, by its row widget.
   The item keeps its full text for screen readers and tests, but the list's
   delegate paints no text under the widget (MUSI-0365).
+- **TC-05-17** — The length button shows the total, follows every change to the order, and hides for an album with no songs. The limits are 79:57 for a CD (with a caution above 78:00) and 22:00 for a record side; an album exactly at a limit fits. The split makes the longer side as short as the order allows. Songs of unknown length are counted and named as such. Tests: `tests/domain/test_TC_05_17_length_check.py` and `tests/ui/test_TC_05_17_album_length.py`.
 
 ## Out of scope (v1)
 
+- Choosing where side B starts, more than one record, and showing the sides in the report.
 - Sort album by metadata field (e.g., "sort by composer"). The library pane has sort; the middle pane is intentionally manual-only.
 - Multi-select drag (drag two rows at once).
 - Inserting a new selected track at a specific position from the library (always appends to end; user reorders after).

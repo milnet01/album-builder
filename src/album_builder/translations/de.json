@@ -364,5 +364,17 @@
  "{seconds} s later": "{seconds} s später",
  "The lyrics file could not be saved: {error}": "Die Liedtextdatei konnte nicht gespeichert werden: {error}",
  "Close without saving the new times?": "Schließen, ohne die neuen Zeiten zu speichern?",
- "Undo": "Rückgängig"
+ "Undo": "Rückgängig",
+ "Total length: {length}": "Gesamtlänge: {length}",
+ "Total length: {length} - too long for a CD": "Gesamtlänge: {length} - zu lang für eine CD",
+ "Songs whose length is not known: {count}. The real total is longer.": "Titel mit unbekannter Länge: {count}. Die echte Gesamtlänge ist größer.",
+ "CD: too long by {over}. A CD holds {limit}.": "CD: um {over} zu lang. Auf eine CD passen {limit}.",
+ "CD: only just fits. CD makers advise {limit} at most.": "CD: passt nur knapp. CD-Hersteller empfehlen höchstens {limit}.",
+ "CD: fits.": "CD: passt.",
+ "Vinyl record: everything goes on side A ({length}).": "Schallplatte: Alles passt auf Seite A ({length}).",
+ "Vinyl record: the most even split is songs 1 to {last_a} on side A ({length_a}) and songs {first_b} to {last_b} on side B ({length_b}).": "Schallplatte: Am gleichmäßigsten sind die Titel 1 bis {last_a} auf Seite A ({length_a}) und die Titel {first_b} bis {last_b} auf Seite B ({length_b}).",
+ "That is too long for one 12-inch record: more than {limit} on a side makes it quieter and noisier.": "Das ist zu lang für eine 12-Zoll-Schallplatte: Mehr als {limit} pro Seite macht sie leiser und verrauschter.",
+ "Each side is within the usual {limit} limit.": "Jede Seite liegt innerhalb der üblichen Grenze von {limit}.",
+ "Check whether the album fits a CD or a vinyl record": "Prüfen, ob das Album auf eine CD oder eine Schallplatte passt",
+ "Album length": "Albumlänge"
 }

@@ -364,5 +364,17 @@
  "{seconds} s later": "{seconds} s mais tarde",
  "The lyrics file could not be saved: {error}": "Não foi possível guardar o ficheiro da letra: {error}",
  "Close without saving the new times?": "Fechar sem guardar os novos tempos?",
- "Undo": "Desfazer"
+ "Undo": "Desfazer",
+ "Total length: {length}": "Duração total: {length}",
+ "Total length: {length} - too long for a CD": "Duração total: {length} - demasiado longo para um CD",
+ "Songs whose length is not known: {count}. The real total is longer.": "Músicas de duração desconhecida: {count}. O total real é maior.",
+ "CD: too long by {over}. A CD holds {limit}.": "CD: excede em {over}. Um CD leva {limit}.",
+ "CD: only just fits. CD makers advise {limit} at most.": "CD: cabe à justa. Os fabricantes de CD aconselham {limit} no máximo.",
+ "CD: fits.": "CD: cabe.",
+ "Vinyl record: everything goes on side A ({length}).": "Disco de vinil: tudo cabe no lado A ({length}).",
+ "Vinyl record: the most even split is songs 1 to {last_a} on side A ({length_a}) and songs {first_b} to {last_b} on side B ({length_b}).": "Disco de vinil: a divisão mais equilibrada é as músicas 1 a {last_a} no lado A ({length_a}) e as músicas {first_b} a {last_b} no lado B ({length_b}).",
+ "That is too long for one 12-inch record: more than {limit} on a side makes it quieter and noisier.": "É demasiado longo para um só disco de 12 polegadas: mais de {limit} por lado torna-o mais baixo e com mais ruído.",
+ "Each side is within the usual {limit} limit.": "Cada lado está dentro do limite habitual de {limit}.",
+ "Check whether the album fits a CD or a vinyl record": "Verificar se o álbum cabe num CD ou num disco de vinil",
+ "Album length": "Duração do álbum"
 }

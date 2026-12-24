@@ -364,5 +364,17 @@
  "{seconds} s later": "متأخر بمقدار {seconds} ث",
  "The lyrics file could not be saved: {error}": "تعذّر حفظ ملف الكلمات: {error}",
  "Close without saving the new times?": "هل تريد الإغلاق دون حفظ الأوقات الجديدة؟",
- "Undo": "تراجع"
+ "Undo": "تراجع",
+ "Total length: {length}": "المدة الكلية: {length}",
+ "Total length: {length} - too long for a CD": "المدة الكلية: {length} - أطول من أن تتسع في قرص CD",
+ "Songs whose length is not known: {count}. The real total is longer.": "أغانٍ مدتها غير معروفة: {count}. المدة الحقيقية أطول.",
+ "CD: too long by {over}. A CD holds {limit}.": "قرص CD: أطول من اللازم بمقدار {over}. يتسع القرص لـ {limit}.",
+ "CD: only just fits. CD makers advise {limit} at most.": "قرص CD: يتسع بالكاد. ينصح مصنّعو الأقراص بـ {limit} كحد أقصى.",
+ "CD: fits.": "قرص CD: يتسع.",
+ "Vinyl record: everything goes on side A ({length}).": "أسطوانة فينيل: كل شيء يتسع في الوجه A ({length}).",
+ "Vinyl record: the most even split is songs 1 to {last_a} on side A ({length_a}) and songs {first_b} to {last_b} on side B ({length_b}).": "أسطوانة فينيل: أكثر تقسيم متوازن هو الأغاني 1 إلى {last_a} على الوجه A ({length_a}) والأغاني {first_b} إلى {last_b} على الوجه B ({length_b}).",
+ "That is too long for one 12-inch record: more than {limit} on a side makes it quieter and noisier.": "هذا أطول من أن يتسع في أسطوانة واحدة مقاس 12 بوصة: أكثر من {limit} للوجه يجعل الصوت أخفض وأكثر ضجيجًا.",
+ "Each side is within the usual {limit} limit.": "كل وجه ضمن الحد المعتاد {limit}.",
+ "Check whether the album fits a CD or a vinyl record": "التحقق مما إذا كان الألبوم يتسع في قرص CD أو أسطوانة فينيل",
+ "Album length": "مدة الألبوم"
 }

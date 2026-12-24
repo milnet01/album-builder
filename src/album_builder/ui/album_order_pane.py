@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QListWidget,
     QListWidgetItem,
+    QMessageBox,
     QPushButton,
     QStyledItemDelegate,
     QVBoxLayout,
@@ -21,8 +22,15 @@ from PyQt6.QtWidgets import (
 )
 
 from album_builder.domain.album import Album, AlbumStatus
+from album_builder.domain.length_check import (
+    CD_ADVISED,
+    CD_LIMIT,
+    VINYL_SIDE_LIMIT,
+    vinyl_split,
+)
 from album_builder.domain.track import Track
 from album_builder.i18n import tr
+from album_builder.ui.library_pane import _format_duration
 from album_builder.ui.theme import Glyphs
 
 MISSING_ROLE = Qt.ItemDataRole.UserRole + 1
@@ -35,6 +43,48 @@ def _row_text(index: int, title: str, *, approved: bool) -> str:
     if approved:
         return f"{index}. {title}"
     return f"{index}. {Glyphs.DRAG_HANDLE} {title}"
+
+
+def length_report(lengths: list[float]) -> str:
+    """Whether songs of these lengths, in order, fit a CD and a vinyl record.
+    A length of 0 is a song whose length is not known."""
+    total = sum(lengths)
+    parts = [tr("Total length: {length}", length=_format_duration(total))]
+    unknown = sum(1 for length in lengths if length <= 0)
+    if unknown:
+        parts.append(tr(
+            "Songs whose length is not known: {count}. The real total is longer.",
+            count=unknown))
+    if total > CD_LIMIT:
+        parts.append(tr(
+            "CD: too long by {over}. A CD holds {limit}.",
+            over=_format_duration(total - CD_LIMIT), limit=_format_duration(CD_LIMIT)))
+    elif total > CD_ADVISED:
+        parts.append(tr(
+            "CD: only just fits. CD makers advise {limit} at most.",
+            limit=_format_duration(CD_ADVISED)))
+    else:
+        parts.append(tr("CD: fits."))
+    on_a = vinyl_split(lengths)
+    side_a, side_b = sum(lengths[:on_a]), sum(lengths[on_a:])
+    if on_a == len(lengths):
+        vinyl = tr("Vinyl record: everything goes on side A ({length}).",
+                   length=_format_duration(side_a))
+    else:
+        vinyl = tr(
+            "Vinyl record: the most even split is songs 1 to {last_a} on side A "
+            "({length_a}) and songs {first_b} to {last_b} on side B ({length_b}).",
+            last_a=on_a, length_a=_format_duration(side_a),
+            first_b=on_a + 1, last_b=len(lengths), length_b=_format_duration(side_b))
+    parts.append(vinyl)
+    limit = _format_duration(VINYL_SIDE_LIMIT)
+    if max(side_a, side_b) > VINYL_SIDE_LIMIT:
+        parts.append(tr(
+            "That is too long for one 12-inch record: more than {limit} on a side "
+            "makes it quieter and noisier.", limit=limit))
+    else:
+        parts.append(tr("Each side is within the usual {limit} limit.", limit=limit))
+    return "\n\n".join(parts)
 
 
 class _OrderRowWidget(QWidget):
@@ -257,6 +307,14 @@ class AlbumOrderPane(QFrame):
         self.list.model().rowsMoved.connect(self._on_rows_moved)
         layout.addWidget(self.list)
 
+        # Spec 05 TC-05-17: the total, and on a click whether it fits.
+        self._lengths: dict[Path, float] = {}
+        self.length_button = QPushButton()
+        self.length_button.setToolTip(tr("Check whether the album fits a CD or a vinyl record"))
+        self.length_button.clicked.connect(self._show_length_report)
+        layout.addWidget(self.length_button)
+        self._refresh_length()
+
         # Spec 06 TC-06-17/18/19: track which row is the active+playing
         # source so set_album / re-renders preserve the glyph. The pair
         # is a tuple so set_active_play_state can diff cheaply.
@@ -307,6 +365,26 @@ class AlbumOrderPane(QFrame):
                 item.setSizeHint(QSize(0, row_widget.sizeHint().height() + 4))
                 self.list.setItemWidget(item, row_widget)
         self.list.blockSignals(False)
+        self._lengths = {t.path: t.duration_seconds for t in tracks}
+        self._refresh_length()
+
+    def _ordered_lengths(self) -> list[float]:
+        if self._album is None:
+            return []
+        return [self._lengths.get(p, 0.0) for p in self._album.track_paths]
+
+    def _refresh_length(self) -> None:
+        lengths = self._ordered_lengths()
+        total = sum(lengths)
+        shown = _format_duration(total)
+        self.length_button.setText(
+            tr("Total length: {length} - too long for a CD", length=shown)
+            if total > CD_LIMIT else tr("Total length: {length}", length=shown))
+        self.length_button.setVisible(bool(lengths))
+
+    def _show_length_report(self) -> None:
+        QMessageBox.information(
+            self, tr("Album length"), length_report(self._ordered_lengths()))
 
     def set_row_body_cursor_for_state(self, *, stopped: bool) -> None:
         """Spec 06 TC-06-26: PointingHandCursor on the row-body hit-zone

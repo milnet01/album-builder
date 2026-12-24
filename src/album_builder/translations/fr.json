@@ -364,5 +364,17 @@
  "{seconds} s later": "{seconds} s plus tard",
  "The lyrics file could not be saved: {error}": "Impossible d'enregistrer le fichier de paroles : {error}",
  "Close without saving the new times?": "Fermer sans enregistrer les nouveaux temps ?",
- "Undo": "Annuler la dernière action"
+ "Undo": "Annuler la dernière action",
+ "Total length: {length}": "Durée totale : {length}",
+ "Total length: {length} - too long for a CD": "Durée totale : {length} - trop long pour un CD",
+ "Songs whose length is not known: {count}. The real total is longer.": "Titres dont la durée est inconnue : {count}. Le total réel est plus long.",
+ "CD: too long by {over}. A CD holds {limit}.": "CD : trop long de {over}. Un CD contient {limit}.",
+ "CD: only just fits. CD makers advise {limit} at most.": "CD : tient de justesse. Les fabricants de CD conseillent {limit} au maximum.",
+ "CD: fits.": "CD : tient.",
+ "Vinyl record: everything goes on side A ({length}).": "Disque vinyle : tout tient sur la face A ({length}).",
+ "Vinyl record: the most even split is songs 1 to {last_a} on side A ({length_a}) and songs {first_b} to {last_b} on side B ({length_b}).": "Disque vinyle : la répartition la plus égale est les titres 1 à {last_a} sur la face A ({length_a}) et les titres {first_b} à {last_b} sur la face B ({length_b}).",
+ "That is too long for one 12-inch record: more than {limit} on a side makes it quieter and noisier.": "C'est trop long pour un seul disque 12 pouces : plus de {limit} par face le rend moins fort et plus bruyant.",
+ "Each side is within the usual {limit} limit.": "Chaque face respecte la limite habituelle de {limit}.",
+ "Check whether the album fits a CD or a vinyl record": "Vérifier si l'album tient sur un CD ou un disque vinyle",
+ "Album length": "Durée de l'album"
 }

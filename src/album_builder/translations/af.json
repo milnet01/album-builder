@@ -364,5 +364,17 @@
  "{seconds} s later": "{seconds} s later",
  "The lyrics file could not be saved: {error}": "Die lirieke-lêer kon nie gestoor word nie: {error}",
  "Close without saving the new times?": "Maak toe sonder om die nuwe tye te stoor?",
- "Undo": "Ontdoen"
+ "Undo": "Ontdoen",
+ "Total length: {length}": "Totale lengte: {length}",
+ "Total length: {length} - too long for a CD": "Totale lengte: {length} - te lank vir 'n CD",
+ "Songs whose length is not known: {count}. The real total is longer.": "Liedjies waarvan die lengte onbekend is: {count}. Die regte totaal is langer.",
+ "CD: too long by {over}. A CD holds {limit}.": "CD: {over} te lank. 'n CD hou {limit}.",
+ "CD: only just fits. CD makers advise {limit} at most.": "CD: pas net-net. CD-vervaardigers beveel hoogstens {limit} aan.",
+ "CD: fits.": "CD: pas.",
+ "Vinyl record: everything goes on side A ({length}).": "Vinielplaat: alles pas op kant A ({length}).",
+ "Vinyl record: the most even split is songs 1 to {last_a} on side A ({length_a}) and songs {first_b} to {last_b} on side B ({length_b}).": "Vinielplaat: die mees gelyke verdeling is liedjies 1 tot {last_a} op kant A ({length_a}) en liedjies {first_b} tot {last_b} op kant B ({length_b}).",
+ "That is too long for one 12-inch record: more than {limit} on a side makes it quieter and noisier.": "Dit is te lank vir een 12-duim-plaat: meer as {limit} per kant maak dit sagter en ruiseriger.",
+ "Each side is within the usual {limit} limit.": "Elke kant is binne die gewone perk van {limit}.",
+ "Check whether the album fits a CD or a vinyl record": "Kyk of die album op 'n CD of 'n vinielplaat pas",
+ "Album length": "Albumlengte"
 }
