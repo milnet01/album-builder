@@ -349,5 +349,20 @@
  "Your albums folder was not found:\n{folder}\n\nIf it is on a drive that is not plugged in, plug it in and try again.": "תיקיית האלבומים לא נמצאה:\n{folder}\n\nאם היא בכונן שאינו מחובר, חברו אותו ונסו שוב.",
  "The folder could not be made: {error}": "לא ניתן ליצור את התיקייה: {error}",
  "Try again": "ניסיון נוסף",
- "Start with an empty folder": "התחלה עם תיקייה ריקה"
+ "Start with an empty folder": "התחלה עם תיקייה ריקה",
+ "Edit timing": "עריכת תזמון",
+ "Edit lyric timing: {title}": "עריכת תזמון המילים: {title}",
+ "Press Space to start the song. Then press Space as each line begins: the selected line gets that moment, and the next line is selected.": "יש ללחוץ על רווח כדי להתחיל את השיר. אחר כך יש ללחוץ על רווח בתחילת כל שורה: השורה שנבחרה מקבלת את הרגע הזה, והשורה הבאה נבחרת.",
+ "Lyric lines": "שורות המילים",
+ "Lyric line": "שורת מילים",
+ "Time": "זמן",
+ "Back 5 s": "5 שניות אחורה",
+ "Play from this line": "ניגון מהשורה הזו",
+ "Time this line": "תזמון השורה הזו",
+ "Move all lines:": "הזזת כל השורות:",
+ "{seconds} s earlier": "{seconds} שנ׳ מוקדם יותר",
+ "{seconds} s later": "{seconds} שנ׳ מאוחר יותר",
+ "The lyrics file could not be saved: {error}": "לא ניתן היה לשמור את קובץ המילים: {error}",
+ "Close without saving the new times?": "לסגור בלי לשמור את הזמנים החדשים?",
+ "Undo": "ביטול הפעולה האחרונה"
 }

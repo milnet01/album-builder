@@ -349,5 +349,20 @@
  "Your albums folder was not found:\n{folder}\n\nIf it is on a drive that is not plugged in, plug it in and try again.": "Votre dossier d'albums est introuvable :\n{folder}\n\nS'il se trouve sur un disque débranché, branchez-le puis réessayez.",
  "The folder could not be made: {error}": "Impossible de créer le dossier : {error}",
  "Try again": "Réessayer",
- "Start with an empty folder": "Commencer avec un dossier vide"
+ "Start with an empty folder": "Commencer avec un dossier vide",
+ "Edit timing": "Modifier le minutage",
+ "Edit lyric timing: {title}": "Modifier le minutage des paroles : {title}",
+ "Press Space to start the song. Then press Space as each line begins: the selected line gets that moment, and the next line is selected.": "Appuyez sur Espace pour lancer le titre. Appuyez ensuite sur Espace au début de chaque ligne : la ligne sélectionnée reçoit ce moment et la ligne suivante est sélectionnée.",
+ "Lyric lines": "Lignes des paroles",
+ "Lyric line": "Ligne des paroles",
+ "Time": "Temps",
+ "Back 5 s": "Reculer de 5 s",
+ "Play from this line": "Lire à partir de cette ligne",
+ "Time this line": "Minuter cette ligne",
+ "Move all lines:": "Décaler toutes les lignes :",
+ "{seconds} s earlier": "{seconds} s plus tôt",
+ "{seconds} s later": "{seconds} s plus tard",
+ "The lyrics file could not be saved: {error}": "Impossible d'enregistrer le fichier de paroles : {error}",
+ "Close without saving the new times?": "Fermer sans enregistrer les nouveaux temps ?",
+ "Undo": "Annuler la dernière action"
 }

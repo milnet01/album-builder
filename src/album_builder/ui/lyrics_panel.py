@@ -1,6 +1,6 @@
 """Lyrics panel widget — Spec 07.
 
-Status pill + scrolling 3-line lyrics list + "Align now" button.
+Status pill + scrolling 3-line lyrics list + "Align now" and "Edit timing" buttons.
 The panel is purely a view: it consumes signals from `LyricsTracker`
 (line index) and `AlignmentService` (status / progress) and renders.
 
@@ -35,6 +35,7 @@ class LyricsPanel(QFrame):
     """Right-pane lyrics surface."""
 
     align_now_requested = pyqtSignal()
+    edit_timing_requested = pyqtSignal()
 
     def __init__(self, palette: Palette | None = None, parent=None) -> None:
         super().__init__(parent)
@@ -66,6 +67,10 @@ class LyricsPanel(QFrame):
         self.align_button.setVisible(False)
         self.align_button.clicked.connect(self.align_now_requested.emit)
         top.addWidget(self.align_button)
+        self.edit_button = QPushButton(tr("Edit timing"), objectName="LyricsEditTiming")
+        self.edit_button.setVisible(False)
+        self.edit_button.clicked.connect(self.edit_timing_requested.emit)
+        top.addWidget(self.edit_button)
         outer.addLayout(top)
 
         # Lyrics list (3 lines visible at default size)
@@ -104,6 +109,10 @@ class LyricsPanel(QFrame):
             AlignmentStatus.FAILED,
         )
         self.align_button.setVisible(self._align_button_should_show)
+        # Hand timing works on finished times, and from plain lyrics too, so
+        # it needs no WhisperX. Not while aligning: that would overwrite it.
+        self.edit_button.setVisible(
+            self._align_button_should_show or status == AlignmentStatus.READY)
 
     def set_current_line(self, index: int) -> None:
         if index == self._current_index:

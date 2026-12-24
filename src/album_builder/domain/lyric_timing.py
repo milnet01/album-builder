@@ -91,10 +91,10 @@ def line_start_times(lines: list[str], heard: list[HeardWord], *, end_time: floa
     for i, t in enumerate(time_of):
         if t is not None and starts[owner[i]] is None:
             starts[owner[i]] = t
-    return _fill_gaps(starts, end_time)
+    return fill_gaps(starts, end_time)
 
 
-def _fill_gaps(starts: list[float | None], end_time: float) -> list[float]:
+def fill_gaps(starts: list[float | None], end_time: float) -> list[float]:
     """Space untimed lines between timed neighbours; send trailing ones to
     `end_time`; leading ones take the first known time; never decrease."""
     known = [i for i, t in enumerate(starts) if t is not None]
